@@ -1,0 +1,399 @@
+package com.example.mappccc.ui.base
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavController
+import androidx.navigation.NavOptions
+import androidx.navigation.navOptions
+import com.example.mappccc.R
+import com.example.mappccc.utils.Logger
+import com.example.tachiyomi_clone.common.widget.BaseBottomSheetDialogFragment
+import java.lang.ref.WeakReference
+import javax.inject.Inject
+
+open class RouterManagerImpl @Inject constructor() : RouterManager {
+    override val activity: FragmentActivity?
+        get() = activityRef?.get()
+
+    override val currentFragment: Fragment?
+        get() = currentFragmentRef?.get()
+
+    protected open val fragmentManager: FragmentManager?
+        get() = activity?.supportFragmentManager
+
+    private var activityRef: WeakReference<FragmentActivity>? = null
+
+    private var currentFragmentRef: WeakReference<Fragment>? = null
+
+    private var navControllerRef: WeakReference<NavController>? = null
+
+    override val navController: NavController?
+        get() = navControllerRef?.get()
+
+    override fun initNavController(navController: NavController?) {
+        navControllerRef = navController?.let { WeakReference(it) }
+    }
+
+    override fun initActivity(activity: FragmentActivity?) {
+        activityRef = activity?.let { WeakReference(it) }
+    }
+
+    override fun setCurrentFragment(fragment: Fragment) {
+        if (isFragmentChanged(fragment)) {
+            currentFragmentRef = WeakReference(fragment)
+        }
+    }
+
+    override fun getCurrentFragment(): BaseFragment<*>? {
+        return currentFragment as? BaseFragment<*>
+    }
+
+    override fun showDialogFragmentNonSuspend(
+        fragment: BaseDialogFragment<*>,
+        tag: String,
+        args: Bundle?,
+        isRemoveFromBackStackOnDismiss: Boolean
+    ) = ensureStarted {
+        currentFragment?.childFragmentManager?.let { fragmentManager ->
+            fragment.apply {
+                if (args != null) {
+                    arguments = args
+                }
+                show(fragmentManager, tag)
+            }
+        } ?: kotlin.run {
+            Logger.e(errorString = "childFragmentManager has not been initialized")
+        }
+    }
+
+    override fun showBottomSheetDialogFragment(
+        fragment: BaseBottomSheetDialogFragment<*>,
+        tag: String,
+        args: Bundle?
+    ) = ensureStarted {
+        currentFragment?.childFragmentManager?.let { fragmentManager ->
+            fragment.apply {
+                if (args != null) {
+                    arguments = args
+                }
+                show(fragmentManager, tag)
+            }
+        } ?: kotlin.run {
+            Logger.e(errorString = "childFragmentManager has not been initialized")
+        }
+    }
+
+    override fun removeFragment(tag: String, enterAnimation: Int, exitAnimation: Int) {
+        try {
+            fragmentManager?.let { fragmentManager ->
+                val fragment = fragmentManager.findFragmentByTag(tag)
+                fragment?.let {
+                    fragmentManager
+                        .beginTransaction()
+                        .setCustomAnimations(enterAnimation, exitAnimation)
+                        .remove(fragment)
+                        .commit()
+                } ?: kotlin.run {
+                    Logger.d(debugString = "Fragment not found")
+                }
+            } ?: kotlin.run {
+                Logger.e(errorString = "Activity has not been initialized.")
+            }
+
+            currentFragment?.childFragmentManager?.let { fragmentManager ->
+                val fragment = fragmentManager.findFragmentByTag(tag)
+                fragment?.let {
+                    fragmentManager
+                        .beginTransaction()
+                        .setCustomAnimations(enterAnimation, exitAnimation)
+                        .remove(fragment)
+                        .commit()
+                } ?: kotlin.run {
+                    Logger.d(debugString = "Fragment not found")
+                }
+            } ?: kotlin.run {
+                Logger.e(errorString = "Activity has not been initialized.")
+            }
+        } catch (ex: IllegalStateException) {
+            Logger.e(errorString = "Error message: ${ex.message}")
+        }
+    }
+
+    override fun showDialogFragment(
+        fragment: BaseDialogFragment<*>,
+        tag: String,
+        args: Bundle?,
+        isRemoveFromBackStackOnDismiss: Boolean
+    ) = ensureStarted {
+        currentFragment?.childFragmentManager?.let { fragmentManager ->
+            if (fragmentManager.findFragmentByTag(tag) == null) {
+                args?.let { bundle ->
+                    fragment.arguments = bundle
+                }
+                fragment.show(fragmentManager, tag)
+            } else {
+                Logger.d(debugString = "DialogFragment $tag already shown.")
+            }
+        } ?: Logger.e(errorString = "FragmentManager is null, cannot show DialogFragment $tag")
+    }
+
+    override fun addFragment(containerId: Int, fragment: Fragment, tag: String) {
+        fragmentManager?.let { fragmentManager ->
+            if (fragmentManager.findFragmentByTag(tag) == null) {
+                fragmentManager
+                    .beginTransaction()
+                    .add(containerId, fragment, tag)
+                    .commit()
+            }
+        } ?: kotlin.run {
+            Logger.e(errorString = "Activity is null, cannot add fragment.")
+        }
+    }
+
+    override fun addFragment(containerId: Int, fragment: Fragment, args: Bundle?, tag: String) {
+        ensureStarted {
+            fragmentManager?.let { fragmentManager ->
+                if (fragmentManager.findFragmentByTag(tag) == null) {
+                    fragmentManager
+                        .beginTransaction()
+                        .add(containerId, fragment.javaClass, args, tag)
+                        .commit()
+                }
+            } ?: kotlin.run {
+                Logger.e(errorString = "Activity is null, cannot add fragment.")
+            }
+        }
+    }
+
+    override fun addOrReplaceFragment(containerId: Int, fragment: Fragment, tag: String) {
+        fragmentManager?.let { fragmentManager ->
+            if (fragmentManager.findFragmentByTag(tag) == null) {
+                fragmentManager
+                    .beginTransaction()
+                    .add(containerId, fragment, tag)
+                    .commit()
+            } else {
+                fragmentManager
+                    .beginTransaction()
+                    .replace(containerId, fragment, tag)
+                    .commit()
+            }
+        } ?: kotlin.run {
+            Logger.e(errorString = "Activity is null, cannot add fragment.")
+        }
+    }
+
+    override fun navigateToActivity(
+        targetActivityClass: Class<out Activity>,
+        extras: Bundle?,
+        flags: Int?
+    ) {
+        val intent = Intent(activity, targetActivityClass)
+        extras?.let { intent.putExtras(it) }
+        flags?.let { intent.flags = it }
+        activity?.startActivity(intent)
+    }
+
+    override fun navigateToActivityForResult(
+        targetActivityClass: Class<out Activity>,
+        requestCode: Int,
+        extras: Bundle?
+    ) {
+        val intent = Intent(activity, targetActivityClass)
+        extras?.let { intent.putExtras(it) }
+        activity?.startActivityForResult(intent, requestCode)
+    }
+
+    override fun navigate(
+        destinationId: Int,
+        args: Bundle?,
+        navOptions: NavOptions?,
+        useDefaultAnimation: Boolean
+    ) {
+        navigateSafety(
+            destinationResId = destinationId,
+            args = args,
+            navOptions = navOptions,
+            useDefaultAnimation = useDefaultAnimation,
+        )
+    }
+
+    override fun navigate(destinationId: Int, args: Bundle?) {
+        navigate(
+            destinationId = destinationId,
+            args = args,
+            navOptions = null,
+            useDefaultAnimation = true,
+        )
+    }
+
+    override fun navigateUp(): Boolean {
+        return ensureStartedWithResult(false) {
+            navController?.navigateUp() ?: false.also {
+                Logger.w(warningString = "RouterManager: NavController is null, cannot navigateUp.")
+            }
+        }
+    }
+
+    override fun popBackStackToDestination(): Boolean {
+        return ensureStartedWithResult(false) {
+            navController?.popBackStack() ?: false.also {
+                Logger.w(warningString = "RouterManager: NavController is null, cannot popBackStack.")
+            }
+        }
+    }
+
+    override fun popBackStackToDestination(destinationId: Int, inclusive: Boolean): Boolean {
+        return ensureStartedWithResult(false) {
+            navController?.popBackStack(destinationId, inclusive) ?: false.also {
+                Logger.w(warningString = "RouterManager: NavController is null, cannot popBackStack to destination.")
+            }
+        }
+    }
+
+    override fun showAlertDialog(
+        context: Context,
+        titleResId: Int,
+        messageResId: Int,
+        positiveButtonTextResId: Int,
+        onPositiveButtonClick: (() -> Unit)?,
+        negativeButtonTextResId: Int?,
+        onNegativeButtonClick: (() -> Unit)?,
+        isCancelable: Boolean
+    ) {
+        AlertDialog.Builder(context)
+            .setTitle(titleResId)
+            .setMessage(messageResId)
+            .setPositiveButton(positiveButtonTextResId) { dialog, _ ->
+                onPositiveButtonClick?.invoke()
+                dialog.dismiss()
+            }
+            .apply {
+                if (negativeButtonTextResId != null) {
+                    setNegativeButton(negativeButtonTextResId) { dialog, _ ->
+                        onNegativeButtonClick?.invoke()
+                        dialog.dismiss()
+                    }
+                }
+            }
+            .setCancelable(isCancelable)
+            .show()
+    }
+
+    override fun showAlertDialog(
+        context: Context,
+        title: String,
+        message: String,
+        positiveButtonText: String,
+        onPositiveButtonClick: (() -> Unit)?,
+        negativeButtonText: String?,
+        onNegativeButtonClick: (() -> Unit)?,
+        isCancelable: Boolean
+    ) {
+        AlertDialog.Builder(context)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(positiveButtonText) { dialog, _ ->
+                onPositiveButtonClick?.invoke()
+                dialog.dismiss()
+            }
+            .apply {
+                if (negativeButtonText != null) {
+                    setNegativeButton(negativeButtonText) { dialog, _ ->
+                        onNegativeButtonClick?.invoke()
+                        dialog.dismiss()
+                    }
+                }
+            }
+            .setCancelable(isCancelable)
+            .show()
+    }
+
+    protected fun isFragmentChanged(fragment: Fragment): Boolean {
+        return fragment != currentFragment && fragment.activity == activity
+    }
+
+    private fun navigateSafety(
+        destinationResId: Int,
+        args: Bundle? = null,
+        navOptions: NavOptions? = null,
+        useDefaultAnimation: Boolean = true,
+    ) = ensureStarted {
+        try {
+            val navController = navController ?: return@ensureStarted
+            val myNavOptions = if (useDefaultAnimation) {
+                navOptions {
+                    val options = navOptions ?: navController
+                        .graph
+                        .getAction(destinationResId)
+                        ?.navOptions
+                    options?.popUpToId?.let { popUpToId ->
+                        popUpTo(popUpToId) {
+                            inclusive = options.isPopUpToInclusive()
+                            saveState = options.shouldPopUpToSaveState()
+                        }
+                    }
+                    anim {
+                        enter = R.anim.slide_in_right
+                        exit = R.anim.slide_out_left
+                        popEnter = R.anim.slide_in_left
+                        popExit = R.anim.slide_out_right
+                    }
+                }
+            } else {
+                navOptions
+            }
+            navController.navigate(
+                resId = destinationResId,
+                args = args,
+                navOptions = myNavOptions,
+            )
+        } catch (ex: IllegalStateException) {
+            Logger.e(errorString = "Error message: ${ex.message}")
+        } catch (ex: IllegalArgumentException) {
+            Logger.e(errorString = "Error message: ${ex.message}")
+        }
+    }
+
+    private fun ensureStarted(block: () -> Unit) {
+        if (currentFragment?.isStateSaved == true) {
+            currentFragment?.lifecycleScope?.launchWhenStarted {
+                block()
+            }
+        } else {
+            block()
+        }
+    }
+
+    private fun <T> ensureStartedWithResult(defaultValue: T, block: () -> T): T {
+        val fragment = currentFragment
+        return if (fragment != null && !fragment.isStateSaved && fragment.isAdded && fragment.viewLifecycleOwner.lifecycle.currentState.isAtLeast(
+                Lifecycle.State.STARTED
+            )
+        ) {
+            block()
+        } else {
+            Logger.w(warningString = "RouterManager: ensureStartedWithResult executed when fragment not in optimal state.")
+            try {
+                block()
+            } catch (e: Exception) {
+                Logger.e(errorString = "RouterManager: Error in ensureStartedWithResult: ${e.message}")
+                defaultValue
+            }
+        }
+    }
+
+    override fun clearVariable() {
+        activityRef?.clear()
+        currentFragmentRef?.clear()
+        navControllerRef?.clear()
+    }
+}
