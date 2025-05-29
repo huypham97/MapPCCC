@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
+import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import androidx.navigation.navOptions
 import com.example.mappccc.R
@@ -191,7 +192,7 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         }
     }
 
-    override fun navigateToActivity(
+    override fun startActivity(
         targetActivityClass: Class<out Activity>,
         extras: Bundle?,
         flags: Int?
@@ -202,7 +203,16 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         activity?.startActivity(intent)
     }
 
-    override fun navigateToActivityForResult(
+    override fun startActivity(intent: Intent, finishCurrent: Boolean) {
+        activity?.run {
+            startActivity(intent)
+            if (finishCurrent) finish()
+        } ?: kotlin.run {
+            Logger.e(errorString = "Activity has not been initialized")
+        }
+    }
+
+    override fun startActivityForResult(
         targetActivityClass: Class<out Activity>,
         requestCode: Int,
         extras: Bundle?
@@ -235,7 +245,22 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         )
     }
 
-    override fun navigateUp(): Boolean {
+    override fun navigate(destinationId: Int, useDefaultAnimation: Boolean) {
+        navigateSafety(
+            destinationResId = destinationId,
+            useDefaultAnimation = useDefaultAnimation,
+        )
+    }
+
+    override fun navigate(navDirections: NavDirections, useDefaultAnimation: Boolean) {
+        navigateSafety(
+            destinationResId = navDirections.actionId,
+            args = navDirections.arguments,
+            useDefaultAnimation = useDefaultAnimation,
+        )
+    }
+
+    override fun backToPreviousScreen(): Boolean {
         return ensureStartedWithResult(false) {
             navController?.navigateUp() ?: false.also {
                 Logger.w(warningString = "RouterManager: NavController is null, cannot navigateUp.")
@@ -243,7 +268,7 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         }
     }
 
-    override fun popBackStackToDestination(): Boolean {
+    override fun backToScreen(): Boolean {
         return ensureStartedWithResult(false) {
             navController?.popBackStack() ?: false.also {
                 Logger.w(warningString = "RouterManager: NavController is null, cannot popBackStack.")
@@ -251,7 +276,7 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         }
     }
 
-    override fun popBackStackToDestination(destinationId: Int, inclusive: Boolean): Boolean {
+    override fun backToScreen(destinationId: Int, inclusive: Boolean): Boolean {
         return ensureStartedWithResult(false) {
             navController?.popBackStack(destinationId, inclusive) ?: false.also {
                 Logger.w(warningString = "RouterManager: NavController is null, cannot popBackStack to destination.")

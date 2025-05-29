@@ -5,19 +5,21 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.addCallback
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import javax.inject.Inject
+import com.example.mappccc.utils.Logger
+import kotlinx.coroutines.launch
 
 abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
 
-    @Inject
-    lateinit var routerManager: RouterManager
-
     protected lateinit var binding: B
+
+    protected val baseActivity = activity as? BaseActivity<*>
 
     protected val navController by lazy {
         findNavController()
@@ -37,18 +39,37 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         setContentView(inflater, getLayoutResId(), container)
-        initRouterManager()
+        bindRouterManager()
         return binding.root
     }
 
-    private fun initRouterManager() {
-        routerManager.setCurrentFragment(this)
+    private fun bindRouterManager() {
+        baseActivity?.routerManager?.setCurrentFragment(this)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         initViews(savedInstanceState)
+        initAction()
         initObserver()
+    }
+
+    open fun initAction() {
+        baseActivity?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner) {
+            onBackPressed()
+        }
+    }
+
+    open fun onBackPressed() {
+        if (baseActivity == null) {
+            Logger.w(warningString = "To use this #onBackPressed method, activity of this fragment need to extend from BaseActivity")
+            return
+        }
+        lifecycleScope.launch {
+            if (!baseActivity.routerManager.backToPreviousScreen()) {
+                activity?.finish()
+            }
+        }
     }
 
     protected open fun setContentView(

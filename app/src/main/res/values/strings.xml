@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">MapPCCC</string>
     <string name="no_connect_internet_message_text">Không có kết nối internet. Vui lòng kiểm tra lại kết nối</string>
+    <string name="hello_blank_fragment">Hello blank fragment</string>
 </resources>

@@ -2,12 +2,14 @@ package com.example.mappccc.ui.base
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavController
+import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import com.example.tachiyomi_clone.common.widget.BaseBottomSheetDialogFragment
 
@@ -19,90 +21,105 @@ interface RouterManager {
     
     val navController: NavController?
 
-    abstract fun initNavController(navController: NavController?)
+    fun initNavController(navController: NavController?)
 
-    abstract fun initActivity(activity: FragmentActivity?)
+    fun initActivity(activity: FragmentActivity?)
 
-    abstract fun setCurrentFragment(fragment: Fragment)
+    fun setCurrentFragment(fragment: Fragment)
 
-    abstract fun getCurrentFragment(): BaseFragment<*>?
+    fun getCurrentFragment(): BaseFragment<*>?
     
-    abstract fun showDialogFragmentNonSuspend(
+    fun showDialogFragmentNonSuspend(
         fragment: BaseDialogFragment<*>,
         tag: String,
         args: Bundle?,
         isRemoveFromBackStackOnDismiss: Boolean,
     )
     
-    abstract fun showBottomSheetDialogFragment(
+    fun showBottomSheetDialogFragment(
         fragment: BaseBottomSheetDialogFragment<*>,
         tag: String,
         args: Bundle?,
     )
     
-    abstract fun removeFragment(
+    fun removeFragment(
         tag: String,
         enterAnimation: Int,
         exitAnimation: Int,
     )
     
-    abstract fun showDialogFragment(
+    fun showDialogFragment(
         fragment: BaseDialogFragment<*>,
         tag: String,
         args: Bundle?,
         isRemoveFromBackStackOnDismiss: Boolean,
     )
 
-    abstract fun addFragment(
+    fun addFragment(
         containerId: Int,
         fragment: Fragment,
         tag: String,
     )
     
-    abstract fun addFragment(
+    fun addFragment(
         containerId: Int,
         fragment: Fragment,
         args: Bundle?,
         tag: String,
     )
     
-    abstract fun addOrReplaceFragment(
+    fun addOrReplaceFragment(
         containerId: Int,
         fragment: Fragment,
         tag: String,
     )
 
-    abstract fun navigateToActivity(
+    fun startActivity(
         targetActivityClass: Class<out Activity>,
         extras: Bundle? = null,
         flags: Int? = null,
     )
 
-    abstract fun navigateToActivityForResult(
+    fun startActivity(
+        intent: Intent,
+        finishCurrent: Boolean,
+    )
+
+    fun startActivityForResult(
         targetActivityClass: Class<out Activity>,
         requestCode: Int,
         extras: Bundle? = null,
     )
 
-    abstract fun navigate(
+    fun navigate(
         @IdRes destinationId: Int,
         args: Bundle?,
         navOptions: NavOptions?,
         useDefaultAnimation: Boolean,
     )
 
-    abstract fun navigate(
+    fun navigate(
         @IdRes destinationId: Int,
         args: Bundle?,
     )
 
-    abstract fun navigateUp(): Boolean
+    fun navigate(
+        @IdRes destinationId: Int,
+        useDefaultAnimation: Boolean,
+    )
 
-    abstract fun popBackStackToDestination(): Boolean
+    fun navigate(
+        navDirections: NavDirections,
+        useDefaultAnimation: Boolean,
+    )
 
-    abstract fun popBackStackToDestination(@IdRes destinationId: Int, inclusive: Boolean): Boolean
+    fun backToPreviousScreen(): Boolean
 
-    abstract fun showAlertDialog(
+    fun backToScreen(): Boolean
+
+    fun backToScreen(@IdRes destinationId: Int, inclusive: Boolean): Boolean
+
+    fun showAlertDialog(
         context: Context,
         @StringRes titleResId: Int,
         @StringRes messageResId: Int,
@@ -113,7 +130,7 @@ interface RouterManager {
         isCancelable: Boolean = true
     )
 
-    abstract fun showAlertDialog(
+    fun showAlertDialog(
         context: Context,
         title: String,
         message: String,
@@ -124,5 +141,5 @@ interface RouterManager {
         isCancelable: Boolean = true
     )
 
-    abstract fun clearVariable()
+    fun clearVariable()
 }

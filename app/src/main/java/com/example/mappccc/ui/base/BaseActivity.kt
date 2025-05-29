@@ -32,6 +32,10 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         initRouterManager()
         initViews(savedInstanceState)
         initObserver()
+        initAction()
+    }
+
+    open fun initAction() {
     }
 
     fun initRouterManager() {
