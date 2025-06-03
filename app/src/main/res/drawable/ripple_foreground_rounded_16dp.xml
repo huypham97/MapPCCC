@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight"> <!-- Màu gợn sóng, bạn có thể tùy chỉnh -->
+
+    <!-- Mask: Hình dạng mà ripple sẽ bị giới hạn -->
+    <item
+        android:id="@android:id/mask"
+        android:drawable="@drawable/mask_rounded_corners_16dp" />
+
+</ripple>

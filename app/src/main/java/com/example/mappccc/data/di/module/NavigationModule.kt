@@ -1,5 +1,7 @@
 package com.example.mappccc.data.di.module
 
+import com.example.mappccc.ui.base.PermissionManager
+import com.example.mappccc.ui.base.PermissionManagerImpl
 import com.example.mappccc.ui.base.RouterManager
 import com.example.mappccc.ui.base.RouterManagerImpl
 import dagger.Binds
@@ -16,4 +18,7 @@ abstract class NavigationModule {
     @Singleton
     abstract fun bindRouterManager(routerManager: RouterManagerImpl): RouterManager
 
+    @Binds
+    @Singleton
+    abstract fun bindPermissionManager(permissionManager: PermissionManagerImpl): PermissionManager
 }

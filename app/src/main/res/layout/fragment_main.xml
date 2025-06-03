@@ -1,11 +1,198 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/map"
-        android:name="com.google.android.gms.maps.SupportMapFragment"
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:text="@string/hello_blank_fragment" />
+        android:fitsSystemWindows="false">
+
+        <!-- Map Fragment -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/map"
+            android:name="com.google.android.gms.maps.SupportMapFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Top Container for Search and Filters -->
+        <LinearLayout
+            android:id="@+id/ll_top_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <RelativeLayout
+                android:id="@+id/rl_search_container"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/et_dimen_48"
+                android:layout_marginHorizontal="@dimen/et_dimen_12"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/shape_search_bg_white"
+                android:clickable="true"
+                android:elevation="@dimen/et_dimen_4"
+                android:focusable="true">
+
+                <!-- Left Icon -->
+                <ImageView
+                    android:id="@+id/iv_search_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/et_dimen_12"
+                    android:background="?attr/actionBarItemBackground"
+                    android:clickable="false"
+                    android:contentDescription="@string/search_icon"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_search" />
+
+                <!-- TextInputLayout with EditText -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_search_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/et_dimen_10"
+                    android:layout_marginEnd="@dimen/et_dimen_10"
+                    android:layout_toStartOf="@id/iv_right_icon"
+                    android:layout_toEndOf="@id/iv_search_icon"
+                    android:background="@android:color/transparent"
+                    android:clickable="false"
+                    app:boxStrokeWidth="0dp"
+                    app:boxStrokeWidthFocused="0dp"
+                    app:hintEnabled="false">
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/et_search_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:clickable="false"
+                        android:fontFamily="@font/roboto_regular"
+                        android:gravity="center_vertical"
+                        android:hint="@string/search_text"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="@color/color_101828"
+                        android:textColorHint="@color/color_707579"
+                        android:textCursorDrawable="@drawable/bg_text_cursor"
+                        android:textSize="20sp" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Right Icon -->
+                <FrameLayout
+                    android:id="@+id/iv_right_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="@dimen/et_dimen_12"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/iv_mic_icon"
+                        android:layout_width="@dimen/et_dimen_24"
+                        android:layout_height="@dimen/et_dimen_24"
+                        android:background="?attr/actionBarItemBackground"
+                        android:contentDescription="@string/mic_icon"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_mic" />
+
+                    <ImageView
+                        android:id="@+id/iv_close_icon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/actionBarItemBackground"
+                        android:contentDescription="@string/close_icon"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone" />
+
+                </FrameLayout>
+
+            </RelativeLayout>
+
+            <!-- Filter Chips -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_filter_chip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/et_dimen_14"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                android:paddingVertical="@dimen/et_dimen_4"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/item_filter_chip" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_layer_stack"
+            android:layout_width="@dimen/et_dimen_40"
+            android:layout_height="@dimen/et_dimen_40"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginTop="@dimen/et_dimen_12"
+            android:layout_marginEnd="@dimen/et_dimen_16"
+            android:background="@drawable/bg_btn_my_location"
+            android:contentDescription="@string/my_location_desc"
+            android:elevation="@dimen/et_dimen_2"
+            android:foreground="@drawable/ripple_foreground_circle"
+            android:padding="@dimen/et_dimen_8"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_stack_layer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_top_container" />
+
+        <!-- My Location Button -->
+        <ImageButton
+            android:id="@+id/btn_my_location"
+            android:layout_width="@dimen/et_dimen_56"
+            android:layout_height="@dimen/et_dimen_56"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginEnd="@dimen/et_dimen_10"
+            android:layout_marginBottom="@dimen/et_dimen_16"
+            android:background="@drawable/bg_btn_my_location"
+            android:contentDescription="@string/my_location_desc"
+            android:elevation="@dimen/et_dimen_2"
+            android:foreground="@drawable/ripple_foreground_circle"
+            android:padding="@dimen/et_dimen_8"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_my_position"
+            app:layout_constraintBottom_toTopOf="@id/btn_direction"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+        <!-- Directions Button -->
+        <ImageButton
+            android:id="@+id/btn_direction"
+            android:layout_width="@dimen/et_dimen_56"
+            android:layout_height="@dimen/et_dimen_56"
+            android:layout_alignParentStart="true"
+            android:layout_alignParentTop="true"
+            android:layout_marginEnd="@dimen/et_dimen_10"
+            android:layout_marginBottom="75dp"
+            android:background="@drawable/bg_btn_direction"
+            android:contentDescription="@string/direct_desc"
+            android:elevation="@dimen/et_dimen_8"
+            android:foreground="@drawable/ripple_foreground_circle"
+            android:padding="@dimen/et_dimen_8"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_sign"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </layout>

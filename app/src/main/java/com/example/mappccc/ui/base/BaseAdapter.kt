@@ -17,6 +17,8 @@ abstract class BaseAdapter<B : ViewDataBinding, E> : RecyclerView.Adapter<BaseVi
     private val items: MutableList<E>
         get() = listObjects
 
+    var onSelectItemListener: ((E) -> Unit)? = null
+
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         context = recyclerView.context
@@ -94,7 +96,7 @@ abstract class BaseAdapter<B : ViewDataBinding, E> : RecyclerView.Adapter<BaseVi
         }
     }
 
-    open fun initViewHolder(holder: BaseViewHolder<B>, position: Int, item: E?) {}
+    protected open fun initViewHolder(holder: BaseViewHolder<B>, position: Int, item: E?) {}
 
-    open fun setEventListener(holder: BaseViewHolder<B>, position: Int, item: E?) {}
+    protected open fun setEventListener(holder: BaseViewHolder<B>, position: Int, item: E?) {}
 }

@@ -32,10 +32,10 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         initRouterManager()
         initViews(savedInstanceState)
         initObserver()
-        initAction()
+        initActions()
     }
 
-    open fun initAction() {
+    open fun initActions() {
     }
 
     fun initRouterManager() {
@@ -56,6 +56,21 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
 
     protected open fun initViews(savedInstanceState: Bundle?) {
         window.statusBarColor = ContextCompat.getColor(this, android.R.color.transparent)
+        window.navigationBarColor = ContextCompat.getColor(this, android.R.color.transparent)
+
+        var flags = window.decorView.systemUiVisibility
+        flags = flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+
+        // Navigation bar icon is black
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            flags = flags or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
+
+        window.decorView.systemUiVisibility = flags
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
     }
 
     protected open fun initObserver() {}

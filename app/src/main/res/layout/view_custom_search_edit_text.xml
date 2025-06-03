@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <RelativeLayout
+        android:id="@+id/rl_search_container"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/et_dimen_48"
+        android:background="@drawable/shape_search_bg_white"
+        android:clickable="true"
+        android:elevation="@dimen/et_dimen_4"
+        android:focusable="true">
+
+        <!-- Left Icon -->
+        <FrameLayout
+            android:id="@+id/iv_left_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="@dimen/et_dimen_12"
+            android:clipToPadding="false">
+
+            <ImageView
+                android:id="@+id/iv_search_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/search_icon"
+                android:scaleType="center"
+                android:src="@drawable/ic_search" />
+
+            <ImageView
+                android:id="@+id/iv_back_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/back_icon"
+                android:scaleType="center"
+                android:src="@drawable/ic_back"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <!-- TextInputLayout with EditText -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_search_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="@dimen/et_dimen_10"
+            android:layout_marginEnd="@dimen/et_dimen_10"
+            android:layout_toStartOf="@id/iv_right_icon"
+            android:layout_toEndOf="@id/iv_left_icon"
+            android:background="@android:color/transparent"
+            app:boxStrokeWidth="0dp"
+            app:boxStrokeWidthFocused="0dp"
+            app:hintEnabled="false">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_search_input"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/roboto_regular"
+                android:gravity="center_vertical"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/color_101828"
+                android:textColorHint="@color/color_707579"
+                android:textCursorDrawable="@drawable/bg_text_cursor"
+                android:textSize="@dimen/et_text_size_20"
+                tools:hint="Tìm kiếm" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Right Icon -->
+        <FrameLayout
+            android:id="@+id/iv_right_icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="@dimen/et_dimen_12"
+            android:clipToPadding="false">
+
+            <ImageView
+                android:id="@+id/iv_mic_icon"
+                android:layout_width="@dimen/et_dimen_24"
+                android:layout_height="@dimen/et_dimen_24"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/mic_icon"
+                android:scaleType="center"
+                android:src="@drawable/ic_mic" />
+
+            <ImageView
+                android:id="@+id/iv_close_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/actionBarItemBackground"
+                android:contentDescription="@string/close_icon"
+                android:scaleType="center"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+    </RelativeLayout>
+
+</layout>

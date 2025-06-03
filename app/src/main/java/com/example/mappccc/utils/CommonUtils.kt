@@ -1,12 +1,16 @@
 package com.example.mappccc.utils
 
+import androidx.annotation.StringRes
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.model.LazyHeaders
-import com.example.mappccc.utils.Constant
+import com.example.mappccc.MapPCCCApplication
 
-object Common {
+object CommonUtils {
 
     fun handleGlideUrl(url: String): GlideUrl =
         GlideUrl(url, LazyHeaders.Builder().addHeader("Referer", NetworkConstants.BASE_URL).build())
 
+    fun getString(@StringRes id: Int): String {
+        return MapPCCCApplication.appContext.getString(id)
+    }
 }

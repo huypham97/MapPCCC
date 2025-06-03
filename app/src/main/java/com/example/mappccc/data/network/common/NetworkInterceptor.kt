@@ -22,24 +22,12 @@ class NetworkInterceptor @Inject constructor(
 
     private fun buildNewRequestWithHeaders(request: Request): Request {
         return request.newBuilder().apply {
-            // To add User-Agent header:
-            // addHeader("User-Agent", Constant.USER_AGENT_STRING)
-            addRefererHeader(this)
+            addAuthorizationHeader(this)
         }.build()
     }
 
-    private fun addUserAgentHeader(builder: Request.Builder): Request.Builder {
-        return builder.addHeader(
-            "User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:84.0) Gecko/20100101 Firefox/84.0"
-        )
-    }
-
-    private fun addRefererHeader(builder: Request.Builder): Request.Builder {
-        return builder.addHeader(
-            "Referer",
-            NetworkConstants.BASE_URL
-        )
+    private fun addAuthorizationHeader(builder: Request.Builder): Request.Builder {
+        return builder.addHeader("Authorization", "Bearer ${NetworkConstants.TEMP_TOKEN}")
     }
 
 }

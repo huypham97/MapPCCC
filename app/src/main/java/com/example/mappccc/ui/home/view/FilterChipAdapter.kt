@@ -1,0 +1,61 @@
+package com.example.mappccc.ui.home.view
+
+import android.annotation.SuppressLint
+import com.example.mappccc.R
+import com.example.mappccc.databinding.ItemFilterChipBinding
+import com.example.mappccc.domain.entities.LayerTypeDomainEntity
+import com.example.mappccc.ui.base.BaseAdapter
+import com.example.mappccc.ui.base.BaseViewHolder
+import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+
+class FilterChipAdapter : BaseAdapter<ItemFilterChipBinding, LayerTypeDomainEntity>() {
+
+    var isLayerEnabledChecker: ((LayerTypeDomainEntity) -> Boolean)? = null
+
+    override fun getLayoutIdForViewType(viewType: Int): Int = R.layout.item_filter_chip
+
+    override fun initViewHolder(
+        holder: BaseViewHolder<ItemFilterChipBinding>,
+        position: Int,
+        item: LayerTypeDomainEntity?,
+    ) {
+        with(holder.binding) {
+            item?.let { layerType ->
+                layerType.icon?.let { ivIconChip.setImageResource(it) }
+                tvTextChip.text = layerType.title
+
+                val isEnabled = isLayerEnabledChecker?.invoke(layerType) == true
+                updateChipState(this, isEnabled)
+            }
+        }
+    }
+
+    override fun setEventListener(
+        holder: BaseViewHolder<ItemFilterChipBinding>,
+        position: Int,
+        item: LayerTypeDomainEntity?,
+    ) {
+        holder.binding.cardChip.setOnSafeClickListener {
+            if (item != null) {
+                onSelectItemListener?.invoke(item)
+            }
+        }
+    }
+
+    private fun updateChipState(binding: ItemFilterChipBinding, isEnabled: Boolean) {
+        with(binding) {
+            vBorder.isSelected = isEnabled
+        }
+    }
+
+    // Method để set trạng thái mờ cho dropdown types
+    fun setChipDimmed(holder: BaseViewHolder<*>, isDimmed: Boolean) {
+        if (holder.binding !is ItemFilterChipBinding) return
+        holder.binding.cardChip.alpha = if (isDimmed) 0.5f else 1.0f
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun refreshChipStates() {
+        notifyDataSetChanged()
+    }
+}

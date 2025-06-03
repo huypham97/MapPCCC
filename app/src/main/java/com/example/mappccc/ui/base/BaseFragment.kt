@@ -50,11 +50,11 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         initViews(savedInstanceState)
-        initAction()
+        initActions()
         initObserver()
     }
 
-    open fun initAction() {
+    open fun initActions() {
         baseActivity?.onBackPressedDispatcher?.addCallback(viewLifecycleOwner) {
             onBackPressed()
         }

@@ -6,10 +6,11 @@ import androidx.navigation.fragment.findNavController
 import com.example.mappccc.R
 import com.example.mappccc.databinding.ActivityMainBinding
 import com.example.mappccc.ui.base.BaseActivity
+import com.example.mappccc.ui.common.LoadingManager
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : BaseActivity<ActivityMainBinding>() {
+class MainActivity : BaseActivity<ActivityMainBinding>(), LoadingManager {
 
     override fun getLayoutResId(): Int = R.layout.activity_main
 
@@ -21,5 +22,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 navGraph.setStartDestination(R.id.MainFragment)
                 navController.graph = navGraph
             }
+    }
+
+    override fun showLoading() {
+        runOnUiThread {
+            binding.loadingContainer.visibility = android.view.View.VISIBLE
+        }
+    }
+
+    override fun hideLoading() {
+        runOnUiThread {
+            binding.loadingContainer.visibility = android.view.View.GONE
+        }
     }
 }

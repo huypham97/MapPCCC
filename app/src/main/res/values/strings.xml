@@ -1,5 +1,16 @@
 <resources>
     <string name="app_name">MapPCCC</string>
     <string name="no_connect_internet_message_text">Không có kết nối internet. Vui lòng kiểm tra lại kết nối</string>
-    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="ok_button_text">OK</string>
+    <string name="cancel_button_text">Cancel</string>
+    <string name="permission_denied_title">App permission denied</string>
+    <string name="setting_button_text">Settings</string>
+    <string name="close_button_text">Close</string>
+    <string name="search_icon">search icon</string>
+    <string name="mic_icon">mic icon</string>
+    <string name="search_text">Tìm kiếm</string>
+    <string name="back_icon">back icon</string>
+    <string name="close_icon">Close icon</string>
+    <string name="my_location_desc">Custom image button</string>
+    <string name="direct_desc">Blue image button</string>
 </resources>

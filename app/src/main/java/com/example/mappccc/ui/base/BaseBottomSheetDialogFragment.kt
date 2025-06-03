@@ -1,27 +1,26 @@
-package com.example.tachiyomi_clone.common.widget
+package com.example.mappccc.ui.base
 
 import android.app.Dialog
 import android.content.Context
+import android.content.DialogInterface
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AnimationUtils
+import androidx.activity.OnBackPressedCallback
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.os.bundleOf
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.FragmentManager
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleObserver
-import androidx.lifecycle.OnLifecycleEvent
-import com.example.mappccc.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
-abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding>(private val themeId: Int = R.style.BottomSheetDialogStyle) :
+abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding> :
     BottomSheetDialogFragment(), LifecycleObserver {
 
     protected lateinit var binding: B
@@ -30,64 +29,107 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding>(private val th
 
     open val isDragging: Boolean = false
 
+    open val dimAmount: Float = DEFAULT_DIM_AMOUT
+
+    open val isCancelableOnTouchOutSide: Boolean = false
+    open val isCancel: Boolean = true
+    open val animId: Int = -1
+    open val styleResId: Int? = null
+    open val isDraggable: Boolean = true
+    open val peekHeight: Int? = null
+    open val skipCollapsed: Boolean = true
+
+    open val onScrollFinished: ((isButtonClicked: Boolean) -> Unit)? = null
+    open val onExpanded: (() -> Unit)? = null
+    open val onCollapsed: (() -> Unit)? = null
+
+    open var isDismissCalled: Boolean? = null
+
+    override fun getTheme(): Int {
+        return styleResId ?: super.getTheme()
+    }
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        if (!isFullScreen) {
-            val dialog = super.onCreateDialog(savedInstanceState)
-            dialog.setOnShowListener {
+        return super.onCreateDialog(savedInstanceState).apply {
+            setCanceledOnTouchOutside(isCancelableOnTouchOutSide)
+            setCancelable(isCancel)
+            window?.attributes?.run {
+                dimAmount = this@BaseBottomSheetDialogFragment.dimAmount
+                flags = flags.or(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            }
+            setOnShowListener {
                 val bottomSheetDialog = it as BottomSheetDialog
                 val parentLayout =
                     bottomSheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                        ?: return@setOnShowListener
-                parentLayout.setBackgroundColor(Color.TRANSPARENT)
-                if (isDragging) {
-                    parentLayout.let { bottomSheet ->
-                        val behaviour = BottomSheetBehavior.from(parentLayout)
-                        behaviour.state = BottomSheetBehavior.STATE_EXPANDED
-                        bottomSheet.setBackgroundColor(Color.TRANSPARENT)
-                        bottomSheetDialog.behavior.addBottomSheetCallback(object :
-                            BottomSheetBehavior.BottomSheetCallback() {
-                            override fun onStateChanged(bottomSheet: View, newState: Int) {
-                                if (newState == BottomSheetBehavior.STATE_DRAGGING) {
-                                    bottomSheetDialog.behavior.state =
-                                        BottomSheetBehavior.STATE_EXPANDED
+                parentLayout?.let { view ->
+                    view.setBackgroundColor(Color.TRANSPARENT)
+                    val behavior = BottomSheetBehavior.from(view)
+                    behavior.skipCollapsed = skipCollapsed
+                    if (peekHeight != null) {
+                        behavior.peekHeight = peekHeight as Int
+                    }
+                    behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                    behavior.isDraggable = isDraggable
+                    behavior.addBottomSheetCallback(object :
+                        BottomSheetBehavior.BottomSheetCallback() {
+                        override fun onStateChanged(
+                            bottomSheet: View,
+                            newState: Int
+                        ) {
+                            when (newState) {
+                                BottomSheetBehavior.STATE_HIDDEN -> {
+                                    onScrollFinished?.invoke(false)
                                 }
+
+                                BottomSheetBehavior.STATE_EXPANDED -> {
+                                    activity?.supportFragmentManager?.setFragmentResult(
+                                        BOTTOM_SHEET_REQUEST_EXPANDED_KEY,
+                                        bundleOf(),
+                                    )
+                                    onExpanded?.invoke()
+                                }
+
+                                BottomSheetBehavior.STATE_COLLAPSED -> {
+                                    onCollapsed?.invoke()
+                                }
+
+                                else -> {}
                             }
+                        }
 
-                            override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                        override fun onSlide(
+                            bottomSheet: View,
+                            slideOffset: Float
+                        ) {
+                            // Do nothing
+                        }
 
-                            }
-
-                        })
-                    }
+                    })
                 }
-            }
-            configDialog(dialog)
-            return dialog
-        } else {
-            val dialog = BottomSheetDialog(requireContext(), theme)
-            dialog.apply {
-                val window = dialog.window
-                window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setOnShowListener {
-                    val bottomSheetDialog = it as BottomSheetDialog
-                    val parentLayout =
-                        bottomSheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                    parentLayout?.let { bottomSheet ->
-                        val behaviour = BottomSheetBehavior.from(parentLayout)
-                        setupFullHeight(parentLayout)
-                        behaviour.state = BottomSheetBehavior.STATE_EXPANDED
-                        bottomSheet.setBackgroundColor(Color.TRANSPARENT)
+
+                val coordinator =
+                    findViewById<View>(com.google.android.material.R.id.coordinator) as CoordinatorLayout
+                coordinator.findViewById<View>(com.google.android.material.R.id.touch_outside)
+                    .setOnClickListener {
+                        if (isCancel && isShowing && isCancelableOnTouchOutSide) {
+                            onTouchOutSide()
+                        }
                     }
-                }
             }
-            configDialog(dialog)
-            return dialog
         }
     }
 
+    open fun onTouchOutSide() {
+        dismiss()
+    }
+
+    abstract fun initData()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setStyle(DialogFragment.STYLE_NORMAL, themeId)
+        if (savedInstanceState == null) {
+            initData()
+        }
     }
 
     override fun onCreateView(
@@ -96,7 +138,19 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding>(private val th
         savedInstanceState: Bundle?
     ): View? {
         setContentView(inflater, getLayoutResId(), container)
+        initViews()
+        initActions()
+        startRootAnimations()
         return binding.root
+    }
+
+    open fun startRootAnimations() {
+        if (animId != -1) {
+            binding.root.startAnimation(AnimationUtils.loadAnimation(requireContext(), animId))
+        }
+    }
+
+    open fun initActions() {
     }
 
     override fun onAttach(context: Context) {
@@ -109,16 +163,27 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding>(private val th
         lifecycle.addObserver(this)
     }
 
-    @OnLifecycleEvent(Lifecycle.Event.ON_CREATE)
-    fun onCreated() {
-//        dialog?.window?.attributes?.windowAnimations = R.style.DialogAnimation
-        activity?.lifecycle?.removeObserver(this)
-    }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        initViews()
-        setEventListener()
+        initObservers()
+        setDialogSize()
+        (dialog as? BottomSheetDialog)?.onBackPressedDispatcher?.addCallback(
+            viewLifecycleOwner,
+            object : OnBackPressedCallback(isCancel) {
+                override fun handleOnBackPressed() {
+                    if (isCancel) {
+                        this@BaseBottomSheetDialogFragment.onBackPressed()
+                    }
+                }
+            },
+        )
+    }
+
+    open fun initObservers() {
+    }
+
+    open fun onBackPressed() {
+        dismiss()
     }
 
     protected open fun setContentView(
@@ -129,38 +194,24 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding>(private val th
         binding = DataBindingUtil.inflate(inflater, layoutResID, container, false)
     }
 
-    fun showDialog(fragmentManager: FragmentManager?, tag: String? = this.tag) {
-        fragmentManager?.let { show(it, tag) }
-    }
-
     protected abstract fun getLayoutResId(): Int
 
     protected open fun initViews() {}
 
-    protected open fun setEventListener() {}
-
-    open fun screen(): DialogScreen = DialogScreen()
-
-    private fun setupFullHeight(bottomSheet: View) {
-        val layoutParams = bottomSheet.layoutParams
-        layoutParams.height = WindowManager.LayoutParams.MATCH_PARENT
-        bottomSheet.layoutParams = layoutParams
+    override fun onDismiss(dialog: DialogInterface) {
+        isDismissCalled = true
+        super.onDismiss(dialog)
     }
 
-    private fun configDialog(dialog: Dialog) {
-        dialog.setCanceledOnTouchOutside(screen().isDismissByTouchOutSide)
+    private fun setDialogSize(
+        width: Int = ViewGroup.LayoutParams.MATCH_PARENT,
+        height: Int = ViewGroup.LayoutParams.WRAP_CONTENT,
+    ) {
+        dialog?.window?.setLayout(width, height)
     }
-}
 
-class DialogScreen(
-    var mode: DIALOG_MODE = DIALOG_MODE.NORMAL,
-    var isFullWidth: Boolean = false,
-    var isFullHeight: Boolean = false,
-    var isDismissByTouchOutSide: Boolean = true,
-    var isDismissByOnBackPressed: Boolean = true
-) {
-    enum class DIALOG_MODE {
-        NORMAL,
-        BOTTOM
+    companion object {
+        private const val DEFAULT_DIM_AMOUT = .8f
+        const val BOTTOM_SHEET_REQUEST_EXPANDED_KEY = "BOTTOM_SHEET_REQUEST_EXPANDED_KEY"
     }
 }

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="CustomAppBar">
+        <attr name="app_bar_icon_color" format="color" />
+        <attr name="app_bar_text_color" format="color" />
+        <attr name="app_bar_title" format="string" />
+        <attr name="app_bar_bg_color" format="color" />
+        <attr name="app_has_back_button" format="boolean" />
+    </declare-styleable>
+
+    <declare-styleable name="CircleView">
+        <attr name="cv_color" format="color" />
+        <attr name="cv_border" format="boolean" />
+        <attr name="cv_border_width" format="dimension" />
+        <attr name="cv_border_color" format="color" />
+        <attr name="cv_icon" format="reference" />
+    </declare-styleable>
+
+    <declare-styleable name="DotIndicator">
+        <attr name="dotsSelectedColor" format="color" />
+        <attr name="dotsColor" format="color" />
+        <attr name="dotsSize" format="dimension" />
+        <attr name="dotsCornerRadius" format="dimension" />
+        <attr name="dotsSpacing" format="dimension" />
+    </declare-styleable>
+
+    <declare-styleable name="SearchCustomEditText">
+        <attr name="edt_input_max_length" format="integer" />
+        <attr name="edt_input_min_length" format="integer" />
+        <attr name="edt_is_set_max_input_length" format="boolean" />
+        <attr name="edt_is_tracked_length" format="boolean" />
+        <attr name="edt_max_lines" format="integer" />
+        <attr name="edt_min_lines" format="integer" />
+        <attr name="edt_hint" format="string" />
+        <attr name="edt_input_type">
+            <flag name="none" value="0x00000000" />
+            <flag name="text" value="0x00000001" />
+            <flag name="textCapCharacters" value="0x00001001" />
+            <flag name="textCapWords" value="0x00002001" />
+            <flag name="textCapSentences" value="0x00004001" />
+            <flag name="textAutoCorrect" value="0x00008001" />
+            <flag name="textAutoComplete" value="0x00010001" />
+            <flag name="textMultiLine" value="0x00020001" />
+            <flag name="textImeMultiLine" value="0x00040001" />
+            <flag name="textNoSuggestions" value="0x00080001" />
+            <flag name="textUri" value="0x00000011" />
+            <flag name="textEmailAddress" value="0x00000021" />
+            <flag name="textEmailSubject" value="0x00000031" />
+            <flag name="textShortMessage" value="0x00000041" />
+            <flag name="textLongMessage" value="0x00000051" />
+            <flag name="textPersonName" value="0x00000061" />
+            <flag name="textPostalAddress" value="0x00000071" />
+            <flag name="textPassword" value="0x00000081" />
+            <flag name="textVisiblePassword" value="0x00000091" />
+            <flag name="textWebEditText" value="0x000000a1" />
+            <flag name="textFilter" value="0x000000b1" />
+            <flag name="textPhonetic" value="0x000000c1" />
+            <flag name="textWebEmailAddress" value="0x000000d1" />
+            <flag name="textWebPassword" value="0x000000e1" />
+            <flag name="number" value="0x00000002" />
+            <flag name="numberSigned" value="0x00001002" />
+            <flag name="numberDecimal" value="0x00002002" />
+            <flag name="numberPassword" value="0x00000012" />
+            <flag name="phones" value="0x00000003" />
+            <flag name="datetime" value="0x00000004" />
+            <flag name="date" value="0x00000014" />
+            <flag name="time" value="0x00000024" />
+        </attr>
+        <attr name="edt_password_toggle_enable" format="boolean" />
+        <attr name="edt_end_icon_drawable" format="reference" />
+        <attr name="edt_input_long_click" format="boolean" />
+        <attr name="edt_text_size" format="reference|integer" />
+        <attr name="edt_ime_options">
+            <flag name="actionUnspecified" value="0x00000000" />
+            <flag name="actionNone" value="0x00000001" />
+            <flag name="actionGo" value="0x00000002" />
+            <flag name="actionSearch" value="0x00000003" />
+            <flag name="actionSend" value="0x00000004" />
+            <flag name="actionNext" value="0x00000005" />
+            <flag name="actionDone" value="0x00000006" />
+            <flag name="actionPrevious" value="0x00000007" />
+        </attr>
+        <attr name="edt_search_type">
+            <flag name="home" value="0x00000000" />
+            <flag name="search" value="0x00000001" />
+        </attr>
+    </declare-styleable>
+</resources>

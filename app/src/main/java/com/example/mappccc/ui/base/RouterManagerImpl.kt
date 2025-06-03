@@ -16,7 +16,6 @@ import androidx.navigation.NavOptions
 import androidx.navigation.navOptions
 import com.example.mappccc.R
 import com.example.mappccc.utils.Logger
-import com.example.tachiyomi_clone.common.widget.BaseBottomSheetDialogFragment
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 

@@ -2,10 +2,12 @@ package com.example.mappccc.utils.extentions
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import android.provider.Settings
 import android.text.Html
 import android.text.Spanned
+import android.util.TypedValue
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
@@ -68,3 +70,30 @@ val Context.animatorDurationScale: Float
         Settings.Global.ANIMATOR_DURATION_SCALE,
         1f
     )
+
+val Any.TAG: String
+    get() = this::class.java.simpleName
+
+
+/**
+ * Converts an Int value from dp (density-independent pixels) to px (pixels).
+ */
+fun Int.dpToPx(): Int {
+    return TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        this.toFloat(), // Giá trị dp cần chuyển đổi
+        Resources.getSystem().displayMetrics // Lấy DisplayMetrics hệ thống
+    ).toInt()
+}
+
+/**
+ * Converts an Float value from dp (density-independent pixels) to px (pixels).
+ * Thường thì dp là số nguyên, nhưng để linh hoạt hơn có thể dùng Float.
+ */
+fun Float.dpToPx(): Float {
+    return TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP,
+        this, // Giá trị dp cần chuyển đổi
+        Resources.getSystem().displayMetrics // Lấy DisplayMetrics hệ thống
+    )
+}
