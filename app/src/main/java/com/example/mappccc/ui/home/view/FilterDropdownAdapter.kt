@@ -39,7 +39,7 @@ class FilterDropdownAdapter :
     ) {
         holder.binding.root.setOnSafeClickListener {
             if (item != null) {
-                onSelectItemListener?.invoke(item)
+                onSelectItemListener?.invoke(item, position)
             }
         }
     }

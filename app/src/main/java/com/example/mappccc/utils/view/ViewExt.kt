@@ -3,7 +3,12 @@ package com.example.tachiyomi_clone.utils.view
 import android.content.res.Resources
 import android.graphics.Rect
 import android.os.SystemClock
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 fun View?.isVisibleOnScreen(): Boolean {
     if (this == null) {
@@ -37,4 +42,23 @@ fun View.setOnSafeClickListener(
         lastTimeClicked = SystemClock.elapsedRealtime()
         onSafeClick(view)
     }
+}
+
+fun TextInputEditText.getQueryTextChangeStateFlow(): StateFlow<String> {
+    val query = MutableStateFlow("")
+
+    addTextChangedListener(object : TextWatcher {
+        override fun beforeTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {
+            // do nothing
+        }
+
+        override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {
+            // do nothing
+        }
+
+        override fun afterTextChanged(p0: Editable?) {
+            query.value = p0.toString()
+        }
+    })
+    return query
 }

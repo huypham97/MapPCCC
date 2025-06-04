@@ -7,7 +7,7 @@
         android:id="@+id/rl_search_container"
         android:layout_width="match_parent"
         android:layout_height="@dimen/et_dimen_48"
-        android:background="@drawable/shape_search_bg_white"
+        android:background="@drawable/bg_white_corner_27"
         android:clickable="true"
         android:elevation="@dimen/et_dimen_4"
         android:focusable="true">
@@ -27,7 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="?attr/actionBarItemBackground"
-                android:contentDescription="@string/search_icon"
+                android:contentDescription="@string/cd_search_icon"
                 android:scaleType="center"
                 android:src="@drawable/ic_search" />
 
@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="?attr/actionBarItemBackground"
-                android:contentDescription="@string/back_icon"
+                android:contentDescription="@string/cd_back_icon"
                 android:scaleType="center"
                 android:src="@drawable/ic_back"
                 android:visibility="gone" />
@@ -92,7 +92,7 @@
                 android:layout_width="@dimen/et_dimen_24"
                 android:layout_height="@dimen/et_dimen_24"
                 android:background="?attr/actionBarItemBackground"
-                android:contentDescription="@string/mic_icon"
+                android:contentDescription="@string/cd_mic_icon"
                 android:scaleType="center"
                 android:src="@drawable/ic_mic" />
 

@@ -11,6 +11,15 @@
         android:label="fragment_main"
         tools:layout="@layout/fragment_main">
 
+        <action
+            android:id="@+id/action_MainFragment_to_SearchFragment"
+            app:destination="@id/SearchFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/SearchFragment"
+        android:name="com.example.mappccc.ui.search.view.SearchFragment"
+        android:label="fragment_search"
+        tools:layout="@layout/fragment_search" />
 
 </navigation>

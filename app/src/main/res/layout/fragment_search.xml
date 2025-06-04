@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/color_f1f3f4"
+        android:fitsSystemWindows="true">
+
+        <FrameLayout
+            android:id="@+id/fl_search_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <RelativeLayout
+                android:id="@+id/rl_search_container"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/et_dimen_48"
+                android:layout_marginHorizontal="@dimen/et_dimen_12"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="@dimen/et_dimen_16"
+                android:background="@drawable/bg_white_corner_27_border_gray">
+
+                <!-- Left Icon -->
+                <ImageView
+                    android:id="@+id/iv_back_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/et_dimen_12"
+                    android:background="?attr/actionBarItemBackground"
+                    android:contentDescription="@string/cd_search_icon"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_back" />
+
+                <!-- TextInputLayout with EditText -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_search_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/et_dimen_10"
+                    android:layout_marginEnd="@dimen/et_dimen_10"
+                    android:layout_toStartOf="@id/iv_right_icon"
+                    android:layout_toEndOf="@id/iv_back_icon"
+                    android:background="@android:color/transparent"
+                    app:boxStrokeWidth="0dp"
+                    app:boxStrokeWidthFocused="0dp"
+                    app:hintEnabled="false">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_search_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:focusableInTouchMode="true"
+                        android:fontFamily="@font/roboto_regular"
+                        android:gravity="center_vertical"
+                        android:hint="@string/text_search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:textColor="@color/color_101828"
+                        android:textColorHint="@color/color_707579"
+                        android:textCursorDrawable="@drawable/bg_text_cursor"
+                        android:textSize="20sp" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Right Icon -->
+                <FrameLayout
+                    android:id="@+id/iv_right_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="@dimen/et_dimen_12"
+                    android:clipToPadding="false"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/iv_clear_icon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/actionBarItemBackground"
+                        android:contentDescription="@string/close_icon"
+                        android:scaleType="center"
+                        android:src="@drawable/ic_close" />
+
+                </FrameLayout>
+
+            </RelativeLayout>
+
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_search_result_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_12"
+            android:layout_marginTop="@dimen/et_dimen_12"
+            android:fontFamily="@font/roboto_medium"
+            android:text="@string/text_search_results"
+            android:textColor="@color/black"
+            android:textSize="15sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/fl_search_container" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_search_result"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/et_dimen_12"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_search_result_title"
+            tools:listitem="@layout/item_search_result"
+            tools:itemCount="3"
+            tools:visibility="visible" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

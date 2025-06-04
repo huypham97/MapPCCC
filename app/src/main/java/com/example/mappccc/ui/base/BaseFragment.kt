@@ -19,7 +19,9 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
 
     protected lateinit var binding: B
 
-    protected val baseActivity = activity as? BaseActivity<*>
+    protected val baseActivity by lazy {
+        activity as? BaseActivity<*>
+    }
 
     protected val navController by lazy {
         findNavController()
@@ -66,7 +68,7 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
             return
         }
         lifecycleScope.launch {
-            if (!baseActivity.routerManager.backToPreviousScreen()) {
+            if (baseActivity?.routerManager?.backToPreviousScreen() == false) {
                 activity?.finish()
             }
         }

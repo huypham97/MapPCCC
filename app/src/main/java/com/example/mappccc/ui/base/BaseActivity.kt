@@ -10,6 +10,7 @@ import android.widget.EditText
 import androidx.annotation.LayoutRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.databinding.DataBindingUtil
 import androidx.databinding.ViewDataBinding
 import androidx.navigation.fragment.NavHostFragment
@@ -102,6 +103,17 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
     override fun onDestroy() {
         routerManager.clearVariable()
         super.onDestroy()
+    }
+
+    fun setStatusBarAppearance(
+        statusBarColor: Int, // Ví dụ: Color.TRANSPARENT, ContextCompat.getColor(this, R.color.white)
+        isLightStatusBarIcons: Boolean // true nếu icon status bar nên là màu tối (cho nền sáng), false nếu icon nên là màu sáng (cho nền tối)
+    ) {
+        window.statusBarColor = statusBarColor
+
+        // Điều khiển màu của icon trên status bar (đồng hồ, wifi, pin,...)
+        val wic = WindowInsetsControllerCompat(window, window.decorView)
+        wic.isAppearanceLightStatusBars = isLightStatusBarIcons
     }
 
 }

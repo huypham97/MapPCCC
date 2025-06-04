@@ -96,7 +96,7 @@ class SearchCustomEditText @JvmOverloads constructor(
                 binding.ivBackIcon.isVisible = false
                 binding.ivCloseIcon.isVisible = !isEmpty
 
-                binding.rlSearchContainer.setBackgroundResource(R.drawable.shape_search_bg_white)
+                binding.rlSearchContainer.setBackgroundResource(R.drawable.bg_white_corner_27)
             }
 
             SEARCH_TYPE_SEARCH -> {
@@ -105,7 +105,7 @@ class SearchCustomEditText @JvmOverloads constructor(
                 binding.ivBackIcon.isVisible = true
                 binding.ivCloseIcon.isVisible = !isEmpty
 
-                binding.rlSearchContainer.setBackgroundResource(R.drawable.shape_search_bg_white_border_gray)
+                binding.rlSearchContainer.setBackgroundResource(R.drawable.bg_white_corner_27_border_gray)
             }
         }
     }

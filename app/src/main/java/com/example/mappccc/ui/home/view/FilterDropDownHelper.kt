@@ -49,7 +49,7 @@ class FilterDropdownHelper(
         // Setup RecyclerView
         dropdownAdapter = FilterDropdownAdapter().apply {
             refreshList(subTypes)
-            onSelectItemListener = { selectedItem ->
+            onSelectItemListener = { selectedItem, _ ->
                 onItemSelected(selectedItem)
                 dismissDropdown()
             }

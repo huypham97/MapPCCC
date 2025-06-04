@@ -22,4 +22,7 @@
     <color name="color_1a000000">#1A000000</color>
     <color name="color_1e000000">#1E000000</color>
     <color name="color_007aff">#007AFF</color>
+    <color name="color_f1f3f4">#F1F3F4</color>
+    <color name="color_404040">#404040</color>
+    <color name="color_f0f0f0">#F0F0F0</color>
 </resources>

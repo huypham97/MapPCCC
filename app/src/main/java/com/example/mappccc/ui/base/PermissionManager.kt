@@ -89,9 +89,9 @@ interface PermissionManager {
         activity: Activity,
         title: String,
         message: String,
-        positiveButtonText: String = CommonUtils.getString(R.string.ok_button_text),
+        positiveButtonText: String = CommonUtils.getString(R.string.button_ok),
         onProceed: () -> Unit,
-        negativeButtonText: String = CommonUtils.getString(R.string.cancel_button_text),
+        negativeButtonText: String = CommonUtils.getString(R.string.button_cancel),
         onCancel: (() -> Unit)? = null,
     )
 
@@ -111,10 +111,10 @@ interface PermissionManager {
     fun showPermanentlyDeniedDialog(
         activity: Activity,
         deniedPermissions: List<String>,
-        title: String = CommonUtils.getString(R.string.permission_denied_title),
+        title: String = CommonUtils.getString(R.string.title_permission_denied),
         messagePrefix: String = "Để sử dụng tính năng này, bạn cần cấp các quyền sau từ cài đặt ứng dụng:",
-        positiveButtonText: String = CommonUtils.getString(R.string.setting_button_text),
-        negativeButtonText: String = CommonUtils.getString(R.string.close_button_text),
+        positiveButtonText: String = CommonUtils.getString(R.string.button_settings),
+        negativeButtonText: String = CommonUtils.getString(R.string.button_close),
     )
 
     companion object {

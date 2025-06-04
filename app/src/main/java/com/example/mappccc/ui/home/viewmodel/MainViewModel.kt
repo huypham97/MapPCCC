@@ -12,9 +12,6 @@ import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -31,15 +28,17 @@ data class MainViewState(
     val layerStates: Map<String, LayerState> = emptyMap(),
 )
 
+sealed class MainEvent
+
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val mainRouter: MainRouter,
     private val getAllLayerMapUseCase: GetAllLayerMapUseCase,
     private val requestGeoJsonUseCase: RequestGeoJsonUseCase,
-) : BaseViewModel() {
+) : BaseViewModel<MainViewState, MainEvent>() {
 
-    private val _uiState = MutableStateFlow(MainViewState())
-    val uiState: StateFlow<MainViewState> = _uiState.asStateFlow()
+    override val initialUiState: MainViewState
+        get() = MainViewState()
 
     fun loadFilterList() {
         viewModelScope.launch {
@@ -150,13 +149,19 @@ class MainViewModel @Inject constructor(
     }
 
     fun resetClearMarkersFlag(typeId: String) {
-        _uiState.update { currentState ->
-            val updatedLayerStates = currentState.layerStates.toMutableMap()
-            val currentLayerState = updatedLayerStates[typeId]
-            if (currentLayerState != null) {
-                updatedLayerStates[typeId] = currentLayerState.copy(shouldClearMarkers = false)
+        viewModelScope.launch {
+            _uiState.update { currentState ->
+                val updatedLayerStates = currentState.layerStates.toMutableMap()
+                val currentLayerState = updatedLayerStates[typeId]
+                if (currentLayerState != null) {
+                    updatedLayerStates[typeId] = currentLayerState.copy(shouldClearMarkers = false)
+                }
+                currentState.copy(layerStates = updatedLayerStates)
             }
-            currentState.copy(layerStates = updatedLayerStates)
         }
+    }
+
+    fun goToSearchScreen() {
+        mainRouter.goToSearchScreen()
     }
 }

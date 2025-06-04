@@ -17,7 +17,7 @@ abstract class BaseAdapter<B : ViewDataBinding, E> : RecyclerView.Adapter<BaseVi
     private val items: MutableList<E>
         get() = listObjects
 
-    var onSelectItemListener: ((E) -> Unit)? = null
+    var onSelectItemListener: ((E, Int) -> Unit)? = null
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
@@ -95,6 +95,9 @@ abstract class BaseAdapter<B : ViewDataBinding, E> : RecyclerView.Adapter<BaseVi
             notifyItemRemoved(position)
         }
     }
+
+    fun getChipViewAt(position: Int, recyclerView: RecyclerView) =
+        recyclerView.layoutManager?.findViewByPosition(position)
 
     protected open fun initViewHolder(holder: BaseViewHolder<B>, position: Int, item: E?) {}
 

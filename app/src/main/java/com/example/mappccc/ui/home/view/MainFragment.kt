@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.home.view
 
+import android.graphics.Color
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
@@ -32,9 +33,26 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     private val viewModel: MainViewModel by viewModels()
 
-    private lateinit var filterChipAdapter: FilterChipAdapter
+    private val filterChipAdapter: FilterChipAdapter by lazy {
+        FilterChipAdapter().apply {
+            isLayerEnabledChecker = { layerType ->
+                viewModel.isLayerEnabled(layerType)
+            }
+        }
+    }
 
-    private lateinit var dropdownHelper: FilterDropdownHelper
+    private val dropdownHelper: FilterDropdownHelper by lazy {
+        FilterDropdownHelper(requireContext()) { selectedSubType ->
+            handleLayerSelection(selectedSubType)
+        }.apply {
+            onDropdownShown = {
+                refreshDropdownStates()
+            }
+            onDropdownDismissed = {
+                resetAllChipsDim()
+            }
+        }
+    }
 
     override fun getLayoutResId(): Int = R.layout.fragment_main
 
@@ -49,6 +67,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     // Map to store markers for each layer type
     private val layerMarkers = mutableMapOf<String, MutableList<Marker>>()
 
+    override fun onResume() {
+        super.onResume()
+        baseActivity?.setStatusBarAppearance(
+            statusBarColor = Color.TRANSPARENT,
+            isLightStatusBarIcons = true,
+        )
+    }
+
     override fun initViews(savedInstanceState: Bundle?) {
         super.initViews(savedInstanceState)
         binding.llTopContainer.updateLayoutParams<ViewGroup.MarginLayoutParams> {
@@ -56,30 +82,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         setupFilterChips()
-        setupDropdownHelper()
-
         viewModel.loadFilterList()
     }
 
-    private fun setupDropdownHelper() {
-        dropdownHelper = FilterDropdownHelper(requireContext()) { selectedSubType ->
-            handleLayerSelection(selectedSubType)
-        }.apply {
-            onDropdownShown = {
-                refreshDropdownStates()
-            }
-            onDropdownDismissed = {
-                resetAllChipsDim()
-            }
-        }
-    }
-
     private fun setupFilterChips() {
-        filterChipAdapter = FilterChipAdapter().apply {
-            isLayerEnabledChecker = { layerType ->
-                viewModel.isLayerEnabled(layerType)
-            }
-        }
         binding.rvFilterChip.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
             adapter = filterChipAdapter
@@ -193,16 +199,20 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     override fun initActions() {
         super.initActions()
-        filterChipAdapter.onSelectItemListener = { selectedLayer ->
-            handleFilterChipClick(selectedLayer)
+        filterChipAdapter.onSelectItemListener = { selectedLayer, position ->
+            handleFilterChipClick(selectedLayer, position)
         }
 
         binding.btnMyLocation.setOnSafeClickListener {
             moveToUserCurrentLocation(animate = true)
         }
+
+        binding.rlSearchContainer.setOnSafeClickListener {
+            viewModel.goToSearchScreen()
+        }
     }
 
-    private fun handleFilterChipClick(layerType: LayerTypeDomainEntity) {
+    private fun handleFilterChipClick(layerType: LayerTypeDomainEntity, position: Int) {
         when (layerType) {
             is LayerTypeDomainEntity.WaterSource,
             LayerTypeDomainEntity.FireHydrant -> {
@@ -215,9 +225,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             is LayerTypeDomainEntity.Vehicle -> {
                 // Show dropdown for these types
                 val chipPosition = filterChipAdapter.getListItem().indexOf(layerType)
+
                 if (chipPosition >= 0) {
-                    val layoutManager = binding.rvFilterChip.layoutManager as LinearLayoutManager
-                    val chipView = layoutManager.findViewByPosition(chipPosition)
+                    val chipView = filterChipAdapter.getChipViewAt(position, binding.rvFilterChip)
                     val holder =
                         binding.rvFilterChip.findViewHolderForAdapterPosition(chipPosition) as BaseViewHolder<*>
 

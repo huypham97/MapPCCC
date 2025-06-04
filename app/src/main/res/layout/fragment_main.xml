@@ -34,7 +34,7 @@
                 android:layout_height="@dimen/et_dimen_48"
                 android:layout_marginHorizontal="@dimen/et_dimen_12"
                 android:layout_marginTop="7dp"
-                android:background="@drawable/shape_search_bg_white"
+                android:background="@drawable/bg_white_corner_27"
                 android:clickable="true"
                 android:elevation="@dimen/et_dimen_4"
                 android:focusable="true">
@@ -47,15 +47,15 @@
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/et_dimen_12"
-                    android:background="?attr/actionBarItemBackground"
                     android:clickable="false"
-                    android:contentDescription="@string/search_icon"
+                    android:contentDescription="@string/cd_search_icon"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
                     android:scaleType="center"
                     android:src="@drawable/ic_search" />
 
-                <!-- TextInputLayout with EditText -->
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_search_input"
+                <TextView
+                    android:id="@+id/tv_search_input_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_centerVertical="true"
@@ -63,31 +63,10 @@
                     android:layout_marginEnd="@dimen/et_dimen_10"
                     android:layout_toStartOf="@id/iv_right_icon"
                     android:layout_toEndOf="@id/iv_search_icon"
-                    android:background="@android:color/transparent"
-                    android:clickable="false"
-                    app:boxStrokeWidth="0dp"
-                    app:boxStrokeWidthFocused="0dp"
-                    app:hintEnabled="false">
-
-                    <androidx.appcompat.widget.AppCompatEditText
-                        android:id="@+id/et_search_input"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@android:color/transparent"
-                        android:clickable="false"
-                        android:fontFamily="@font/roboto_regular"
-                        android:gravity="center_vertical"
-                        android:hint="@string/search_text"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:textColor="@color/color_101828"
-                        android:textColorHint="@color/color_707579"
-                        android:textCursorDrawable="@drawable/bg_text_cursor"
-                        android:textSize="20sp" />
-
-                </com.google.android.material.textfield.TextInputLayout>
+                    android:fontFamily="@font/roboto_regular"
+                    android:text="@string/text_search_hint"
+                    android:textColor="@color/color_707579"
+                    android:textSize="20sp" />
 
                 <!-- Right Icon -->
                 <FrameLayout
@@ -97,16 +76,8 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:layout_marginEnd="@dimen/et_dimen_12"
-                    android:clipToPadding="false">
-
-                    <ImageView
-                        android:id="@+id/iv_mic_icon"
-                        android:layout_width="@dimen/et_dimen_24"
-                        android:layout_height="@dimen/et_dimen_24"
-                        android:background="?attr/actionBarItemBackground"
-                        android:contentDescription="@string/mic_icon"
-                        android:scaleType="center"
-                        android:src="@drawable/ic_mic" />
+                    android:clipToPadding="false"
+                    android:visibility="gone">
 
                     <ImageView
                         android:id="@+id/iv_close_icon"
@@ -115,8 +86,7 @@
                         android:background="?attr/actionBarItemBackground"
                         android:contentDescription="@string/close_icon"
                         android:scaleType="center"
-                        android:src="@drawable/ic_close"
-                        android:visibility="gone" />
+                        android:src="@drawable/ic_close" />
 
                 </FrameLayout>
 
@@ -146,7 +116,7 @@
             android:layout_marginTop="@dimen/et_dimen_12"
             android:layout_marginEnd="@dimen/et_dimen_16"
             android:background="@drawable/bg_btn_my_location"
-            android:contentDescription="@string/my_location_desc"
+            android:contentDescription="@string/cd_my_location_button"
             android:elevation="@dimen/et_dimen_2"
             android:foreground="@drawable/ripple_foreground_circle"
             android:padding="@dimen/et_dimen_8"
@@ -165,7 +135,7 @@
             android:layout_marginEnd="@dimen/et_dimen_10"
             android:layout_marginBottom="@dimen/et_dimen_16"
             android:background="@drawable/bg_btn_my_location"
-            android:contentDescription="@string/my_location_desc"
+            android:contentDescription="@string/cd_my_location_button"
             android:elevation="@dimen/et_dimen_2"
             android:foreground="@drawable/ripple_foreground_circle"
             android:padding="@dimen/et_dimen_8"
@@ -184,7 +154,7 @@
             android:layout_marginEnd="@dimen/et_dimen_10"
             android:layout_marginBottom="75dp"
             android:background="@drawable/bg_btn_direction"
-            android:contentDescription="@string/direct_desc"
+            android:contentDescription="@string/cd_directions_button"
             android:elevation="@dimen/et_dimen_8"
             android:foreground="@drawable/ripple_foreground_circle"
             android:padding="@dimen/et_dimen_8"

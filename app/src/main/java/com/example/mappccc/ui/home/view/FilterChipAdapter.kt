@@ -37,7 +37,7 @@ class FilterChipAdapter : BaseAdapter<ItemFilterChipBinding, LayerTypeDomainEnti
     ) {
         holder.binding.cardChip.setOnSafeClickListener {
             if (item != null) {
-                onSelectItemListener?.invoke(item)
+                onSelectItemListener?.invoke(item, position)
             }
         }
     }
