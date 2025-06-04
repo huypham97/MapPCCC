@@ -68,6 +68,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             onDropdownShown = {
                 refreshDropdownStates()
             }
+            onDropdownDismissed = {
+                resetAllChipsDim()
+            }
         }
     }
 
@@ -221,9 +224,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                     chipView?.let { view ->
                         if (dropdownHelper.isDropdownShowing()) {
                             // Reset chip appearance
-                            filterChipAdapter.setChipDimmed(holder, false)
                             dropdownHelper.dismissDropdown()
                         } else {
+                            resetAllChipsDim()
                             filterChipAdapter.setChipDimmed(holder, true)
                             dropdownHelper.showDropdown(view, layerType)
                         }
@@ -236,29 +239,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     private fun handleLayerSelection(subType: LayerLevel2TypeDomainEntity) {
         viewModel.toggleFilter(subType)
         dropdownHelper.dismissDropdown()
-
-        // Reset chip appearance sau khi đóng dropdown
-        val parentType = getParentType(subType)
-        parentType?.let {
-            val chipPosition = filterChipAdapter.getListItem().indexOf(it)
-            if (chipPosition >= 0) {
-                val holder =
-                    binding.rvFilterChip.findViewHolderForAdapterPosition(chipPosition) as BaseViewHolder<*>
-                filterChipAdapter.setChipDimmed(holder, false)
-            }
-        }
-    }
-
-    private fun getParentType(subType: LayerLevel2TypeDomainEntity): LayerTypeDomainEntity? {
-        // Logic để tìm parent type từ subtype
-        return filterChipAdapter.getListItem().find { parentType ->
-            when (parentType) {
-                is LayerTypeDomainEntity.Organization -> parentType.subTypes.contains(subType)
-                is LayerTypeDomainEntity.Vehicle -> parentType.subTypes.contains(subType)
-                is LayerTypeDomainEntity.ManagementObject -> parentType.subTypes.contains(subType)
-                else -> false
-            }
-        }
     }
 
     private fun refreshDropdownStates() {
@@ -266,6 +246,15 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             val layerKey = viewModel.getLayerKey(subType)
             val layerState = viewModel.uiState.value.layerStates[layerKey]
             layerState?.isEnabled == true && layerState.points.isNotEmpty()
+        }
+    }
+
+    private fun resetAllChipsDim() {
+        for (i in 0 until filterChipAdapter.itemCount) {
+            val holder = binding.rvFilterChip.findViewHolderForAdapterPosition(i) as? BaseViewHolder<*>
+            holder?.let {
+                filterChipAdapter.setChipDimmed(it, false)
+            }
         }
     }
 }

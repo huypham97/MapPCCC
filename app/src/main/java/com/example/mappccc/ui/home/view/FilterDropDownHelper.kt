@@ -21,6 +21,7 @@ class FilterDropdownHelper(
     private var dropdownAdapter: FilterDropdownAdapter? = null
 
     var onDropdownShown: (() -> Unit)? = null
+    var onDropdownDismissed: (() -> Unit)? = null
 
     fun showDropdown(
         anchorView: View,
@@ -70,6 +71,11 @@ class FilterDropdownHelper(
             isFocusable = true
 
             // Show dropdown below the anchor view
+            setOnDismissListener {
+                onDropdownDismissed?.invoke()
+                popupWindow = null
+                dropdownAdapter = null
+            }
             showDropdown(anchorView, this)
         }
 
@@ -123,8 +129,6 @@ class FilterDropdownHelper(
 
     fun dismissDropdown() {
         popupWindow?.dismiss()
-        popupWindow = null
-        dropdownAdapter = null
     }
 
     fun isDropdownShowing(): Boolean {
