@@ -4,13 +4,17 @@ import androidx.lifecycle.viewModelScope
 import com.example.mappccc.data.network.common.NoConnectivityException
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
+import com.example.mappccc.domain.entities.LocationSuggestionDomainEntity
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.ui.base.BaseViewModel
 import com.example.mappccc.ui.home.router.MainRouter
+import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
+import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
+import com.example.mappccc.utils.extentions.getParcelableCompat
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,7 +32,9 @@ data class MainViewState(
     val layerStates: Map<String, LayerState> = emptyMap(),
 )
 
-sealed class MainEvent
+sealed class MainEvent {
+    data class SelectLocationEvent(val location: LocationSuggestionDomainEntity) : MainEvent()
+}
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -162,6 +168,17 @@ class MainViewModel @Inject constructor(
     }
 
     fun goToSearchScreen() {
-        mainRouter.goToSearchScreen()
+        viewModelScope.launch {
+            mainRouter.goToSearchScreen(SEARCH_SCREEN_KEY).let { bundle ->
+                val result: LocationSuggestionDomainEntity? =
+                    bundle.getParcelableCompat(SEARCH_RESULT_KEY)
+                Logger.d(this@MainViewModel.TAG, "Search result: $result")
+                emitEvent(MainEvent.SelectLocationEvent(result ?: return@launch))
+            }
+        }
+    }
+
+    fun goToDetailLocationScreen() {
+        mainRouter.goToDetailLocationScreen()
     }
 }

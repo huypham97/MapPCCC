@@ -112,4 +112,8 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
     open fun onDispatchKeyEvent(event: KeyEvent, dispatch: Boolean): Boolean {
         return dispatch
     }
+
+    protected fun setResultAndFinish(requestKey: String, result: Bundle) {
+        baseActivity?.routerManager?.setResultAndBack(requestKey, result)
+    }
 }

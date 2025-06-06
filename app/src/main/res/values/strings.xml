@@ -9,6 +9,8 @@
     <string name="button_close">Close</string>
 
     <string name="title_permission_denied">App permission denied</string>
+    <string name="title_default_marker">Địa điểm đã ghim</string>
+    <string name="title_position">Vị trí:</string>
 
     <string name="cd_search_icon">search icon</string>
     <string name="cd_mic_icon">mic icon</string>
@@ -19,4 +21,6 @@
 
     <string name="text_search_hint">Tìm kiếm</string>
     <string name="text_search_results">Kết quả tìm kiếm</string>
+    <string name="text_sign">Chỉ đường</string>
+    <string name="text_fire_mark">Đánh dấu đám cháy</string>
 </resources>

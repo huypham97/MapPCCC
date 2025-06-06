@@ -5,31 +5,25 @@ import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mappccc.R
 import com.example.mappccc.databinding.FragmentSearchBinding
 import com.example.mappccc.ui.base.BaseFragment
 import com.example.mappccc.ui.search.viewmodel.SearchViewModel
-import com.example.tachiyomi_clone.utils.view.getQueryTextChangeStateFlow
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.observe
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class SearchFragment : BaseFragment<FragmentSearchBinding>() {
 
     private val viewModel: SearchViewModel by viewModels()
 
-    private val searchQueryFlow = MutableSharedFlow<String>()
-
     private val searchResultAdapter: SearchResultAdapter by lazy {
-        SearchResultAdapter()
+        SearchResultAdapter().apply {
+            onSelectItemListener = { item, _ ->
+                viewModel.backToScreenWithResult(item)
+            }
+        }
     }
 
     override fun getLayoutResId(): Int = R.layout.fragment_search
@@ -51,62 +45,68 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>() {
             adapter = searchResultAdapter
         }
 
-        setupSearchFlow()
+        setupSmartSearchView()
     }
 
-    private fun setupSearchFlow() {
-        lifecycleScope.launch {
-            binding.etSearchInput
-                .getQueryTextChangeStateFlow()
-                .map { it.trim() } // Trim whitespace
-                .distinctUntilChanged() // Only emit when text actually changes
-                .collect { query ->
-                    // Show/hide clear icon
-                    binding.ivRightIcon.isVisible = query.isNotEmpty()
+    private fun setupSmartSearchView() {
+        binding.smartSearchView.apply {
+            // Setup with lifecycle and base activity
+            setupWithLifecycle(this@SearchFragment, baseActivity)
 
-                    if (query.isEmpty()) {
-                        // Clear search immediately when query is empty
-//                        viewModel.clearSearch()
-                    }
-                }
-        }
+            // Configure behavior
+            setSearchDelay(SEARCH_DELAY)
+            setClearFocusOnSearch(true) // Clear focus when search
+            setHideKeyboardOnSearch(true) // Hide keyboard when search
+            setKeepFocusOnClear(true) // Keep focus when clear
 
-        // Separate flow for actual search with debounce
-        lifecycleScope.launch {
-            binding.etSearchInput
-                .getQueryTextChangeStateFlow()
-                .map { it.trim() }
-                .debounce(SEARCH_DELAY) // Wait 300ms after user stops typing
-                .distinctUntilChanged()
-                .filter { it.isNotEmpty() } // Only search for non-empty queries
-                .collect { query ->
-//                    viewModel.searchQuery(query)
+            // Set callbacks
+            setSearchCallback(object : SmartSearchView.SearchCallback {
+                override fun onSearchQuery(query: String) {
+                    // Handle search query
+                    viewModel.searchQuery(query)
                 }
+
+                override fun onSearchCleared() {
+                    // Handle search cleared
+                    viewModel.clearSearch()
+                }
+
+                override fun onQueryChanged(query: String) {
+                    // Handle query text change (for UI updates)
+                    // Update search result title visibility, etc.
+                }
+            })
+
+            setBackCallback {
+                onBackPressed()
+            }
         }
     }
 
     override fun initActions() {
         super.initActions()
-
-        binding.ivBackIcon.setOnSafeClickListener {
-            onBackPressed()
-        }
-
-        binding.ivRightIcon.setOnSafeClickListener {
-            // Clear search input
-            binding.etSearchInput.setText("")
-
-            // Hide clear icon (will be handled by StateFlow)
-            // Clear search results (will be handled by StateFlow)
-        }
     }
 
     override fun initObserver() {
         super.initObserver()
 
+        viewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            mapper = { it.locationSuggestions }
+        ) {
+            binding.rvSearchResult.isVisible = it.isNotEmpty()
+            searchResultAdapter.refreshList(it)
+        }
+    }
+
+    override fun onDestroyView() {
+        binding.smartSearchView.cleanup(baseActivity)
+        super.onDestroyView()
     }
 
     companion object {
         const val SEARCH_DELAY = 300L
+        const val SEARCH_SCREEN_KEY = "SEARCH_SCREEN_KEY"
+        const val SEARCH_RESULT_KEY = "SEARCH_RESULT_BUNDLE_KEY"
     }
 }

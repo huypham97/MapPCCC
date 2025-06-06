@@ -2,8 +2,12 @@ package com.example.mappccc.data.di.module
 
 import com.example.mappccc.data.repository.home.HomeRepository
 import com.example.mappccc.data.repository.home.HomeRepositoryImpl
+import com.example.mappccc.data.repository.search.SearchRepository
+import com.example.mappccc.data.repository.search.SearchRepositoryImpl
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCaseImpl
+import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
+import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCaseImpl
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCaseImpl
 import dagger.Binds
@@ -21,6 +25,11 @@ abstract class HomeModuleDI {
     ): HomeRepository
 
     @Binds
+    abstract fun bindSearchRepository(
+        searchRepositoryImpl: SearchRepositoryImpl
+    ): SearchRepository
+
+    @Binds
     abstract fun bindGetAllLayerMapUseCase(
         getAllLayerMapUseCaseImpl: GetAllLayerMapUseCaseImpl
     ): GetAllLayerMapUseCase
@@ -29,4 +38,9 @@ abstract class HomeModuleDI {
     abstract fun bindRequestGeoJsonUseCase(
         requestGeoJsonUseCaseImpl: RequestGeoJsonUseCaseImpl
     ): RequestGeoJsonUseCase
+
+    @Binds
+    abstract fun bindGetSearchLocationSuggestionsUseCase(
+        getSearchLocationSuggestionsUseCaseImpl: GetSearchLocationSuggestionsUseCaseImpl
+    ): GetSearchLocationSuggestionsUseCase
 }

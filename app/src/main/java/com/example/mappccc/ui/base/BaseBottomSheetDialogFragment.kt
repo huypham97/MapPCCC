@@ -67,6 +67,8 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding> :
                     behavior.skipCollapsed = skipCollapsed
                     if (peekHeight != null) {
                         behavior.peekHeight = peekHeight as Int
+                    } else {
+                        behavior.peekHeight = BottomSheetBehavior.PEEK_HEIGHT_AUTO
                     }
                     behavior.state = BottomSheetBehavior.STATE_EXPANDED
                     behavior.isDraggable = isDraggable

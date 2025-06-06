@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import androidx.annotation.LayoutRes
@@ -24,6 +25,9 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
 
     @Inject
     lateinit var routerManager: RouterManager
+
+    // Keyboard hide exclusion manager
+    private val keyboardHideExclusionManager = KeyboardHideExclusionManager()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ScreenUtils.applyWindow(window)
@@ -76,23 +80,27 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
 
     protected open fun initObserver() {}
 
-    protected fun checkHasPermission(permission: String): Boolean {
-        return ContextCompat.checkSelfPermission(
-            this,
-            permission
-        ) == PackageManager.PERMISSION_GRANTED
+    // Keyboard hide exclusion methods
+    fun addExcludedViewFromHideKeyboard(view: View) {
+        keyboardHideExclusionManager.addExcludedView(view)
+    }
+
+    fun removeExcludedViewFromHideKeyboard(view: View) {
+        keyboardHideExclusionManager.removeExcludedView(view)
+    }
+
+    fun clearExcludedViews() {
+        keyboardHideExclusionManager.clearExcludedViews()
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.action === MotionEvent.ACTION_DOWN) {
             val v = currentFocus
             if (v is EditText) {
-                val outRect = Rect()
-                v.getGlobalVisibleRect(outRect)
-                if (!outRect.contains(event.rawX.toInt(), event.rawY.toInt())) {
+                if (!keyboardHideExclusionManager.shouldSkipHideKeyboard(v, event.rawX, event.rawY)) {
                     v.clearFocus()
                     val imm: InputMethodManager =
-                        getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                        getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
                     imm.hideSoftInputFromWindow(v.windowToken, 0)
                 }
             }
@@ -100,8 +108,15 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    private fun isViewTouched(view: View, x: Float, y: Float): Boolean {
+        val rect = Rect()
+        view.getGlobalVisibleRect(rect)
+        return rect.contains(x.toInt(), y.toInt())
+    }
+
     override fun onDestroy() {
         routerManager.clearVariable()
+        clearExcludedViews()
         super.onDestroy()
     }
 
@@ -116,4 +131,42 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         wic.isAppearanceLightStatusBars = isLightStatusBarIcons
     }
 
+    // Inner class for managing keyboard hide exclusions
+    private class KeyboardHideExclusionManager {
+        private val excludedViews = mutableListOf<View>()
+
+        fun addExcludedView(view: View) {
+            excludedViews.add(view)
+        }
+
+        fun removeExcludedView(view: View) {
+            excludedViews.remove(view)
+        }
+
+        fun clearExcludedViews() {
+            excludedViews.clear()
+        }
+
+        fun shouldSkipHideKeyboard(editText: EditText, touchX: Float, touchY: Float): Boolean {
+            // Check if touch is on excluded views
+            val isTouchOnExcludedView = excludedViews.any { excludedView ->
+                isViewTouched(excludedView, touchX, touchY)
+            }
+
+            if (isTouchOnExcludedView) {
+                return true
+            }
+
+            // Check if touch is on EditText itself
+            val editTextRect = Rect()
+            editText.getGlobalVisibleRect(editTextRect)
+            return editTextRect.contains(touchX.toInt(), touchY.toInt())
+        }
+
+        private fun isViewTouched(view: View, x: Float, y: Float): Boolean {
+            val rect = Rect()
+            view.getGlobalVisibleRect(rect)
+            return rect.contains(x.toInt(), y.toInt())
+        }
+    }
 }

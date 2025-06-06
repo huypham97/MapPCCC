@@ -3,6 +3,7 @@ package com.example.mappccc.ui.base
 import androidx.databinding.Observable
 import androidx.databinding.PropertyChangeRegistry
 import androidx.lifecycle.ViewModel
+import com.example.mappccc.utils.extentions.Event
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,12 +22,16 @@ abstract class BaseViewModel<S, E> : ViewModel(), Observable, Serializable {
     protected val _uiState: MutableStateFlow<S> by lazy { MutableStateFlow(initialUiState) }
     val uiState: StateFlow<S> = _uiState.asStateFlow()
 
-    protected val _uiEvent = MutableSharedFlow<E>(
-        replay = 0,  // Không replay sự kiện cũ cho collector mới
+    protected val _uiEvent = MutableSharedFlow<Event<E>>(
+        replay = 1,  // Không replay sự kiện cũ cho collector mới
         extraBufferCapacity = 1, // Buffer một sự kiện để tránh mất mát nếu collector chậm
         onBufferOverflow = BufferOverflow.DROP_OLDEST // Bỏ sự kiện cũ nhất nếu buffer đầy
     )
-    val uiEvent: SharedFlow<E> = _uiEvent.asSharedFlow()
+    val uiEvent: SharedFlow<Event<E>> = _uiEvent.asSharedFlow()
+
+    protected fun emitEvent(event: E) {
+        _uiEvent.tryEmit(Event(event))
+    }
 
     override fun addOnPropertyChangedCallback(callback: Observable.OnPropertyChangedCallback?) {
         dataBindingCallback.add(callback)

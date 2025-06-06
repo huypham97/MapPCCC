@@ -6,22 +6,21 @@ import com.example.mappccc.domain.entities.FeaturePropertiesDomainEntity
 import com.example.mappccc.domain.entities.GeoJsonDomainEntity
 import com.example.mappccc.domain.entities.GeometryDomainEntity
 import com.google.gson.annotations.SerializedName
-import kotlin.collections.map
 
 data class GeoJsonDto(
     @SerializedName("totalCount")
-    val totalCount: Int?,
+    override val totalCount: Int?,
     @SerializedName("isSuccess")
-    val isSuccess: Boolean?,
+    override val isSuccess: Boolean?,
     @SerializedName("code")
-    val code: Int?,
+    override val code: Int?,
     @SerializedName("message")
-    val message: String?,
+    override val message: String?,
     @SerializedName("requestTime")
-    val requestTime: String?,
+    override val requestTime: String?,
     @SerializedName("data")
     val featureCollection: FeatureCollectionDto?
-): BaseResponse<GeoJsonDomainEntity> {
+) : BaseResponse<GeoJsonDomainEntity> {
     override fun toDomain(): GeoJsonDomainEntity {
         return GeoJsonDomainEntity(
             totalCount = this.totalCount,
@@ -39,7 +38,7 @@ data class FeatureCollectionDto(
     val type: String?, // "FeatureCollection"
     @SerializedName("features")
     val features: List<FeatureDto>?,
-): BaseResponse<FeatureCollectionDomainEntity> {
+) : BaseResponse<FeatureCollectionDomainEntity> {
     override fun toDomain(): FeatureCollectionDomainEntity {
         return FeatureCollectionDomainEntity(
             type = this.type,
@@ -71,7 +70,7 @@ data class FeaturePropertiesDto(
     @SerializedName("name")
     val name: String?,
     @SerializedName("code")
-    val code: String?,
+    val codeFeatureProperties: String?,
     @SerializedName("status")
     val status: Int?,
     @SerializedName("type")
@@ -94,12 +93,12 @@ data class FeaturePropertiesDto(
     val updatedTime: String?,
     @SerializedName("isDelete")
     val isDelete: Boolean?,
-): BaseResponse<FeaturePropertiesDomainEntity> {
+) : BaseResponse<FeaturePropertiesDomainEntity> {
     override fun toDomain(): FeaturePropertiesDomainEntity {
         return FeaturePropertiesDomainEntity(
             id = this.id,
             name = this.name,
-            code = this.code,
+            code = this.codeFeatureProperties,
             status = this.status,
             type = this.type,
             latitude = this.latitude,
@@ -117,10 +116,10 @@ data class FeaturePropertiesDto(
 
 data class GeometryDto(
     @SerializedName("type")
-    val type: String?, // "Point"
+    val type: String?,
     @SerializedName("coordinates")
     val coordinates: List<Double>?,
-): BaseResponse<GeometryDomainEntity> {
+) : BaseResponse<GeometryDomainEntity> {
     override fun toDomain(): GeometryDomainEntity {
         return GeometryDomainEntity(
             type = this.type,

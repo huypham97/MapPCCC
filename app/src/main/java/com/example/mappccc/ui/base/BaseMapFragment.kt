@@ -10,6 +10,8 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.databinding.ViewDataBinding
+import com.example.mappccc.R
+import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.extentions.TAG
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -366,7 +368,7 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
      */
     fun addMarker(
         position: LatLng,
-        title: String,
+        title: String? = CommonUtils.getString(R.string.title_default_marker),
         snippet: String? = null,
         icon: BitmapDescriptor? = null, // You can create BitmapDescriptor using BitmapDescriptorFactory
         draggable: Boolean = false,

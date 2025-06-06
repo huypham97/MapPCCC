@@ -51,11 +51,16 @@ class FilterChipAdapter : BaseAdapter<ItemFilterChipBinding, LayerTypeDomainEnti
     // Method để set trạng thái mờ cho dropdown types
     fun setChipDimmed(holder: BaseViewHolder<*>, isDimmed: Boolean) {
         if (holder.binding !is ItemFilterChipBinding) return
-        holder.binding.cardChip.alpha = if (isDimmed) 0.5f else 1.0f
+        holder.binding.cardChip.alpha = if (isDimmed) DIM_0_5 else DIM_1
     }
 
     @SuppressLint("NotifyDataSetChanged")
     fun refreshChipStates() {
         notifyDataSetChanged()
+    }
+
+    companion object {
+        private const val DIM_0_5 = 0.5f
+        private const val DIM_1 = 1.0f
     }
 }

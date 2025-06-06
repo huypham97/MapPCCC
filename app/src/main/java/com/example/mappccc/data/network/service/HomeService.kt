@@ -1,7 +1,9 @@
 package com.example.mappccc.data.network.service
 
 import com.example.mappccc.data.model.dto.GeoJsonDto
+import com.example.mappccc.data.model.dto.SearchLocationDto
 import retrofit2.http.GET
+import retrofit2.http.Query
 
 interface HomeService {
 
@@ -23,6 +25,8 @@ interface HomeService {
 
         const val GET_HIGH_RISK_RESIDENTIAL_AREA = "/UnsafeFireUnit/geojson/1"
         const val GET_FIRE_EXPLOSION_HAZARD_FACILITY = "/UnsafeFireUnit/geojson/2"
+
+        const val GET_SEARCH_LOCATION = "/location/search"
     }
 
     @GET(GET_FIRE_HYDRANT)
@@ -66,4 +70,7 @@ interface HomeService {
 
     @GET(GET_FIRE_EXPLOSION_HAZARD_FACILITY)
     suspend fun requestGeoJsonTypeFireExplosionHazardFacility(): GeoJsonDto
+
+    @GET(GET_SEARCH_LOCATION)
+    suspend fun getSearchLocationSuggestions( @Query("input") input: String): SearchLocationDto
 }

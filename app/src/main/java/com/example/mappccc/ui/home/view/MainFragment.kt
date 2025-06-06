@@ -16,11 +16,13 @@ import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
+import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.bitmapDescriptorFromVector
 import com.example.mappccc.utils.extentions.TAG
-import com.example.mappccc.utils.observe
+import com.example.mappccc.utils.extentions.observe
+import com.example.mappccc.utils.extentions.observeEvent
 import com.example.mappccc.utils.system.ScreenUtils
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
@@ -53,6 +55,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             }
         }
     }
+
+    // Store the selected location marker separately
+    private var selectedLocationMarker: Marker? = null
 
     override fun getLayoutResId(): Int = R.layout.fragment_main
 
@@ -149,6 +154,27 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                         if (layerMarkers[layerTypeId]?.isNotEmpty() == true) {
                             clearMarkersForLayer(layerTypeId)
                         }
+                    }
+                }
+            }
+        }
+
+        viewModel.uiEvent.observeEvent(viewLifecycleOwner) { event ->
+            when (event) {
+                is MainEvent.SelectLocationEvent -> {
+                    if (event.location.latitude != null && event.location.longitude != null) {
+                        // Clear previous selected location marker
+                        selectedLocationMarker?.remove()
+                        selectedLocationMarker = null
+
+                        val location = LatLng(event.location.latitude, event.location.longitude)
+                        moveToLocation(location)
+                        selectedLocationMarker = addMarker(
+                            position = location,
+                            title = event.location.description,
+                        )
+
+                        viewModel.goToDetailLocationScreen()
                     }
                 }
             }
@@ -261,10 +287,26 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     private fun resetAllChipsDim() {
         for (i in 0 until filterChipAdapter.itemCount) {
-            val holder = binding.rvFilterChip.findViewHolderForAdapterPosition(i) as? BaseViewHolder<*>
+            val holder =
+                binding.rvFilterChip.findViewHolderForAdapterPosition(i) as? BaseViewHolder<*>
             holder?.let {
                 filterChipAdapter.setChipDimmed(it, false)
             }
         }
+    }
+
+    override fun onMapClicked(latLng: LatLng) {
+        super.onMapClicked(latLng)
+
+        // Clear previous selected location marker
+        selectedLocationMarker?.remove()
+        selectedLocationMarker = null
+
+        // Create new selected location marker at clicked position
+        selectedLocationMarker = addMarker(position = latLng)
+
+        Logger.d(TAG, "Selected location marker created at: $latLng")
+
+        viewModel.goToDetailLocationScreen()
     }
 }

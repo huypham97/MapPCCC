@@ -112,6 +112,17 @@ interface RouterManager {
         useDefaultAnimation: Boolean,
     )
 
+    suspend fun navigateForResultSuspend(
+        destinationId: Int,
+        args: Bundle? = null,
+        requestKey: String,
+    ): Bundle
+
+    suspend fun navigateForResultSuspend(
+        navDirections: NavDirections,
+        requestKey: String,
+    ): Bundle
+
     fun backToPreviousScreen(): Boolean
 
     fun backToScreen(): Boolean
@@ -141,4 +152,8 @@ interface RouterManager {
     )
 
     fun clearVariable()
+
+    fun setResultAndBack(requestKey: String, result: Bundle)
+
+    fun setResult(requestKey: String, result: Bundle)
 }

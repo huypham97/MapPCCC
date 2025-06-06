@@ -14,6 +14,9 @@
         <action
             android:id="@+id/action_MainFragment_to_SearchFragment"
             app:destination="@id/SearchFragment" />
+        <action
+            android:id="@+id/action_MainFragment_to_DetailLocationBottomSheetDialogFragment"
+            app:destination="@id/DetailLocationBottomSheetDialogFragment" />
     </fragment>
 
     <fragment
@@ -21,5 +24,11 @@
         android:name="com.example.mappccc.ui.search.view.SearchFragment"
         android:label="fragment_search"
         tools:layout="@layout/fragment_search" />
+
+    <fragment
+        android:id="@+id/DetailLocationBottomSheetDialogFragment"
+        android:name="com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetDialogFragment"
+        android:label="bottom_sheet_dialog_fragment_detail_location"
+        tools:layout="@layout/bottom_sheet_dialog_fragment_detail_location" />
 
 </navigation>

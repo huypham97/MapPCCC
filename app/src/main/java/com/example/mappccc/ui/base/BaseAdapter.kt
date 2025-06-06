@@ -99,7 +99,17 @@ abstract class BaseAdapter<B : ViewDataBinding, E> : RecyclerView.Adapter<BaseVi
     fun getChipViewAt(position: Int, recyclerView: RecyclerView) =
         recyclerView.layoutManager?.findViewByPosition(position)
 
-    protected open fun initViewHolder(holder: BaseViewHolder<B>, position: Int, item: E?) {}
+    protected open fun initViewHolder(
+        holder: BaseViewHolder<B>,
+        position: Int,
+        item: E?,
+    ) {
+    }
 
-    protected open fun setEventListener(holder: BaseViewHolder<B>, position: Int, item: E?) {}
+    protected open fun setEventListener(
+        holder: BaseViewHolder<B>,
+        position: Int,
+        item: E?,
+    ) {
+    }
 }

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.res.Resources
 import android.os.Build
+import android.os.Bundle
+import android.os.Parcelable
 import android.provider.Settings
 import android.text.Html
 import android.text.Spanned
@@ -96,4 +98,22 @@ fun Float.dpToPx(): Float {
         this, // Giá trị dp cần chuyển đổi
         Resources.getSystem().displayMetrics // Lấy DisplayMetrics hệ thống
     )
+}
+
+inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String, clazz: Class<T>): T? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        this.getParcelable(key, clazz)
+    } else {
+        @Suppress("DEPRECATION")
+        this.getParcelable(key) as? T // Cast và kiểm tra kiểu an toàn
+    }
+}
+
+inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String): T? {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        this.getParcelable(key, T::class.java)
+    } else {
+        @Suppress("DEPRECATION")
+        this.getParcelable(key) as? T
+    }
 }

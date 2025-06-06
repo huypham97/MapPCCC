@@ -26,13 +26,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/et_dimen_20"
+            android:layout_marginVertical="@dimen/et_dimen_20"
             android:fontFamily="@font/roboto_regular"
             android:textColor="@color/color_404040"
             android:textSize="@dimen/et_text_size_16"
-            app:layout_constraintBottom_toBottomOf="@id/iv_search_icon"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/iv_search_icon"
-            app:layout_constraintTop_toTopOf="@id/iv_search_icon"
+            app:layout_constraintTop_toTopOf="parent"
             tools:text="Hanoi Hanoi Hanoi Hanoi Hanoi Hanoi Hanoi Hanoi Hanoi " />
 
         <View

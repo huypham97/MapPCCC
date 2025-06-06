@@ -1,4 +1,4 @@
-package com.example.mappccc.utils
+package com.example.mappccc.utils.extentions
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -9,6 +9,31 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Wrapper cho event để đảm bảo chỉ được consume một lần
+ */
+data class Event<T>(private val content: T) {
+    private val hasBeenHandled = AtomicBoolean(false)
+
+    /**
+     * Trả về content và đánh dấu event đã được handled
+     * Trả về null nếu event đã được handled trước đó
+     */
+    fun getContentIfNotHandled(): T? {
+        return if (hasBeenHandled.compareAndSet(false, true)) {
+            content
+        } else {
+            null
+        }
+    }
+
+    /**
+     * Trả về content ngay cả khi đã được handled (để peek)
+     */
+    fun peekContent(): T = content
+}
 
 /**
  * Extension function để observe Flow với lifecycle-aware
@@ -42,6 +67,22 @@ inline fun <T, R> Flow<T>.observe(
                 .collect { distinctValue: R ->
                     action(distinctValue)
                 }
+        }
+    }
+}
+
+inline fun <T> Flow<Event<T>>.observeEvent(
+    lifecycleOwner: LifecycleOwner,
+    state: Lifecycle.State = Lifecycle.State.STARTED,
+    crossinline action: suspend (T) -> Unit,
+): Job {
+    return lifecycleOwner.lifecycleScope.launch {
+        lifecycleOwner.repeatOnLifecycle(state) {
+            collect { event ->
+                event.getContentIfNotHandled()?.let { content ->
+                    action(content)
+                }
+            }
         }
     }
 }

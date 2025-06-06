@@ -16,8 +16,11 @@ import androidx.navigation.NavOptions
 import androidx.navigation.navOptions
 import com.example.mappccc.R
 import com.example.mappccc.utils.Logger
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.lang.ref.WeakReference
 import javax.inject.Inject
+import kotlin.coroutines.resumeWithException
 
 open class RouterManagerImpl @Inject constructor() : RouterManager {
     override val activity: FragmentActivity?
@@ -37,6 +40,8 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
 
     override val navController: NavController?
         get() = navControllerRef?.get()
+
+    private val pendingContinuations = mutableMapOf<String, CancellableContinuation<Bundle>>()
 
     override fun initNavController(navController: NavController?) {
         navControllerRef = navController?.let { WeakReference(it) }
@@ -259,6 +264,72 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         )
     }
 
+    override suspend fun navigateForResultSuspend(
+        destinationId: Int,
+        args: Bundle?,
+        requestKey: String,
+    ): Bundle = suspendCancellableCoroutine { continuation ->
+        ensureStarted {
+            try {
+                // Store the continuation
+                pendingContinuations[requestKey] = continuation
+
+                // Set up result listener
+                setupSuspendResultListener(requestKey)
+
+                // Navigate normally
+                navigateSafety(
+                    destinationResId = destinationId,
+                    args = args,
+                    useDefaultAnimation = true
+                )
+
+                // Set up cancellation
+                continuation.invokeOnCancellation {
+                    Logger.d(debugString = "Navigation result request cancelled for key: $requestKey")
+                    cleanupResultRequest(requestKey)
+                }
+
+            } catch (e: Exception) {
+                Logger.e(errorString = "Error in navigateForResultSuspend: ${e.message}")
+                pendingContinuations.remove(requestKey)
+                if (continuation.isActive) {
+                    continuation.resumeWithException(e)
+                }
+            }
+        }
+    }
+
+    override suspend fun navigateForResultSuspend(
+        navDirections: NavDirections,
+        requestKey: String
+    ): Bundle {
+        return navigateForResultSuspend(
+            destinationId = navDirections.actionId,
+            args = navDirections.arguments,
+            requestKey = requestKey
+        )
+    }
+
+    private fun setupSuspendResultListener(requestKey: String) {
+        currentFragment?.parentFragmentManager?.setFragmentResultListener(
+            requestKey,
+            currentFragment!!.viewLifecycleOwner
+        ) { _, result ->
+            Logger.d(debugString = "Fragment result received for key: $requestKey")
+
+            val continuation = pendingContinuations[requestKey]
+            if (continuation != null && continuation.isActive) {
+                continuation.resume(result) {
+                    Logger.e(errorString = "Error in setResultAndBack: ${it.message}")
+                }
+                cleanupResultRequest(requestKey)
+            } else {
+                Logger.w(warningString = "Received result but no active continuation for key: $requestKey")
+            }
+        }
+    }
+
     override fun backToPreviousScreen(): Boolean {
         return ensureStartedWithResult(false) {
             navController?.navigateUp() ?: false.also {
@@ -419,5 +490,34 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         activityRef?.clear()
         currentFragmentRef?.clear()
         navControllerRef?.clear()
+    }
+
+    override fun setResultAndBack(requestKey: String, result: Bundle) {
+        setResult(requestKey, result)
+        backToPreviousScreen()
+    }
+
+    override fun setResult(requestKey: String, result: Bundle) {
+        ensureStarted {
+            Logger.d(debugString = "Setting result for key: $requestKey")
+
+            // Resume the suspended function
+            val continuation = pendingContinuations[requestKey]
+            if (continuation != null && continuation.isActive) {
+                continuation.resume(result) {
+                    Logger.e(errorString = "Error in setResultAndBack: ${it.message}")
+                }
+                cleanupResultRequest(requestKey)
+            } else {
+                Logger.w(warningString = "No active continuation found for key: $requestKey")
+                // Fallback to Fragment Result API
+                currentFragment?.parentFragmentManager?.setFragmentResult(requestKey, result)
+            }
+        }
+    }
+
+    private fun cleanupResultRequest(requestKey: String) {
+        pendingContinuations.remove(requestKey)
+        currentFragment?.parentFragmentManager?.clearFragmentResultListener(requestKey)
     }
 }
