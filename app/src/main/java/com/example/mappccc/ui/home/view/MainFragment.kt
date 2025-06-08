@@ -177,7 +177,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             state = Lifecycle.State.CREATED,
             mapper = { it.mapType }
         ) { mapType ->
-            googleMap?.mapType = mapType
+            setMapType(mapType)
         }
 
         viewModel.uiState.observe(
@@ -255,9 +255,25 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         binding.btnLayerStack.setOnSafeClickListener {
             viewModel.showMapTypeDialog(
-                googleMap?.mapType ?: GoogleMap.MAP_TYPE_NORMAL,
+                getMapType(),
                 MAP_TYPE_KEY
             )
+        }
+
+        binding.btnMarkFirePlace.setOnSafeClickListener {
+            addFirePointAtCurrentLocation()
+        }
+    }
+
+    override fun hasFirePointMarker(): Boolean {
+        return ::mapMarkerManager.isInitialized && mapMarkerManager.hasFirePointMarker()
+    }
+
+    override fun addFirePointMarker(position: LatLng): Boolean {
+        return if (::mapMarkerManager.isInitialized) {
+            mapMarkerManager.addFirePointMarker(position)
+        } else {
+            false
         }
     }
 

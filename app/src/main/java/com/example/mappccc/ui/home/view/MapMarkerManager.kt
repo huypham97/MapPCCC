@@ -1,6 +1,8 @@
 package com.example.mappccc.ui.home.view
 
 import android.content.Context
+import android.location.Location
+import com.example.mappccc.R
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.bitmapDescriptorFromVector
@@ -30,6 +32,8 @@ class MapMarkerManager(
 
     // Currently selected layer marker
     private var selectedLayerMarker: Marker? = null
+
+    private var firePointMarker: Marker? = null
 
     // Default marker icon for selected state
     private val defaultSelectedIcon: BitmapDescriptor? by lazy {
@@ -208,8 +212,57 @@ class MapMarkerManager(
         val mapPoint: MapPointDomainEntity? = null
     )
 
+    fun addFirePointMarker(position: LatLng): Boolean {
+        // Check if fire point marker already exists
+        if (firePointMarker != null) {
+            return false // Fire point already exists
+        }
+
+        val fireIcon = bitmapDescriptorFromVector(context, R.drawable.ic_fire_point)
+        val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
+            .position(position)
+            .title("Điểm cháy")
+            .snippet("Cần được dập tắt")
+            .icon(fireIcon)
+
+        firePointMarker = googleMap.addMarker(markerOptions)
+        firePointMarker?.tag = MarkerData(MARKER_TAG_FIRE_POINT, null)
+
+        return true
+    }
+
+    fun removeFirePointMarker() {
+        firePointMarker?.remove()
+        firePointMarker = null
+    }
+
+    /**
+     * Checks if there's already a fire point marker at the given location
+     * @param position The position to check
+     * @param tolerance The tolerance distance in meters (default 50m)
+     * @return true if a fire point exists within tolerance distance
+     */
+    fun hasFirePointNearLocation(position: LatLng, tolerance: Float = 50f): Boolean {
+        firePointMarker?.let { marker ->
+            val markerPos = marker.position
+            val distance = FloatArray(1)
+            Location.distanceBetween(
+                position.latitude, position.longitude,
+                markerPos.latitude, markerPos.longitude,
+                distance,
+            )
+            return distance[0] <= tolerance
+        }
+        return false
+    }
+
+    fun hasFirePointMarker(): Boolean {
+        return firePointMarker != null
+    }
+
     companion object {
         private const val MARKER_TAG_LAYER_POINT = "layer_point"
         private const val MARKER_TAG_SELECTED_LOCATION = "selected_location"
+        private const val MARKER_TAG_FIRE_POINT = "fire_point"
     }
 }
