@@ -26,7 +26,6 @@ import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
-import com.google.android.material.snackbar.Snackbar
 import javax.inject.Inject
 
 abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapReadyCallback {
@@ -451,7 +450,7 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
     @SuppressLint("MissingPermission")
     protected fun addFirePointAtCurrentLocation() {
         if (!permissionManager.hasLocationPermissions(requireContext())) {
-            showTopNotification("Không thể xác định vị trí hiện tại")
+            getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_determine_current_location))
             return
         }
 
@@ -462,40 +461,21 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
                 // Check if fire point already exists (assuming you have access to MapMarkerManager)
                 // This part depends on how you integrate MapMarkerManager in your fragment
                 if (hasFirePointMarker()) {
-                    showTopNotification("Vui lòng dập đám cháy trước khi thêm điểm mới")
+                    getRouterManager()?.showWarningNotification(getString(R.string.notify_remove_old_fire_point))
                 } else {
                     // Add fire point marker
                     if (addFirePointMarker(currentLatLng)) {
-                        showTopNotification("Đã đánh dấu điểm cháy")
+                        getRouterManager()?.showSuccessNotification(getString(R.string.notify_marked_burning_point))
                     } else {
-                        showTopNotification("Không thể thêm điểm cháy")
+                        getRouterManager()?.showWarningNotification(getString(R.string.notify_cannot_add_more))
                     }
                 }
             } else {
-                showTopNotification("Không thể xác định vị trí hiện tại")
+                getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_determine_current_location))
             }
         }.addOnFailureListener {
-            showTopNotification("Không thể xác định vị trí hiện tại")
+            getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_determine_current_location))
         }
-    }
-
-    /**
-     * Shows a notification at the top of the screen that auto-dismisses
-     */
-    private fun showTopNotification(message: String) {
-        // Using Snackbar for top notification
-        val snackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT)
-        val view = snackbar.view
-        val params = view.layoutParams as ViewGroup.MarginLayoutParams
-        params.setMargins(16, 16, 16, 0)
-        view.layoutParams = params
-        snackbar.setAnchorView(null) // Remove anchor to show at top
-        snackbar.show()
-
-        // Auto dismiss after 2 seconds
-        view.postDelayed({
-            snackbar.dismiss()
-        }, 2000)
     }
 
     // Abstract methods that need to be implemented by MainFragment

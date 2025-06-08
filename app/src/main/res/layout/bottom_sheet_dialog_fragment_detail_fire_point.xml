@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_white_round_top_corner"
+        android:elevation="@dimen/et_dimen_8"
+        android:translationZ="@dimen/et_dimen_4">
+
+        <ImageView
+            android:id="@+id/iv_handle_bar"
+            android:layout_width="53dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:scaleType="center"
+            android:src="@drawable/ic_line"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:layout_marginEnd="@dimen/et_dimen_4"
+            android:fontFamily="@font/roboto_bold"
+            android:text="Nguồn lực xung quanh đám cháy"
+            android:textColor="@color/color_1d2939"
+            android:textSize="@dimen/et_text_size_20"
+            app:layout_constraintEnd_toStartOf="@+id/iv_close"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <TextView
+            android:id="@+id/tv_coordinates_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_4"
+            android:fontFamily="@font/roboto_regular"
+            android:text="@string/title_position"
+            android:textColor="@color/black"
+            android:textSize="@dimen/et_text_size_14"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_title" />
+
+        <TextView
+            android:id="@+id/tv_coordinates_data"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_8"
+            android:layout_marginTop="@dimen/et_dimen_4"
+            android:layout_marginEnd="@dimen/et_dimen_4"
+            android:fontFamily="@font/roboto_regular"
+            android:textColor="@color/color_475467"
+            android:textSize="@dimen/et_text_size_14"
+            app:layout_constraintEnd_toStartOf="@+id/iv_close"
+            app:layout_constraintStart_toEndOf="@id/tv_coordinates_title"
+            app:layout_constraintTop_toBottomOf="@id/tv_title"
+            tools:text="20.947280, 106.319292" />
+
+        <ImageView
+            android:id="@+id/iv_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:layout_marginEnd="@dimen/et_dimen_24"
+            android:background="?attr/actionBarItemBackground"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close_gray"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tab_layout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_coordinates_title"
+            app:tabGravity="fill"
+            app:tabIndicatorColor="@color/color_0045db"
+            app:tabIndicatorHeight="@dimen/et_dimen_1"
+            app:tabMinWidth="0dp"
+            app:tabMode="scrollable"
+            app:tabPaddingEnd="@dimen/et_dimen_12"
+            app:tabPaddingStart="@dimen/et_dimen_12"
+            app:tabSelectedTextColor="@color/color_0045db"
+            app:tabTextAppearance="@style/CustomTabTextAppearance"
+            app:tabTextColor="@color/color_667085">
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_police"
+                android:textSize="@dimen/et_text_size_14" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_electricity" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_medical" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_water_resource" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_fire_hydrant" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_police_firefighting" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_vehicle" />
+        </com.google.android.material.tabs.TabLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_hydrant_list"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:nestedScrollingEnabled="false"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tab_layout"
+            tools:itemCount="6"
+            tools:listitem="@layout/item_nearby" />
+
+        <LinearLayout
+            android:id="@+id/ll_container_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/et_dimen_8"
+            android:paddingBottom="@dimen/et_dimen_12"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rv_hydrant_list">
+
+            <LinearLayout
+                android:id="@+id/btn_directions"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/et_dimen_48"
+                android:layout_marginStart="@dimen/et_dimen_16"
+                android:layout_marginEnd="@dimen/et_dimen_4"
+                android:layout_weight="1"
+                android:background="@drawable/bg_navy_corner_8"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/et_dimen_24"
+                    android:layout_height="@dimen/et_dimen_24"
+                    android:layout_marginVertical="@dimen/et_dimen_12"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_arrow_sign" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/et_dimen_8"
+                    android:fontFamily="@font/roboto_medium"
+                    android:text="Chỉ đường"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/et_text_size_16" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_extinguished"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/et_dimen_48"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:layout_marginEnd="@dimen/et_dimen_16"
+                android:layout_weight="1"
+                android:background="@drawable/bg_green_corner_8"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/et_dimen_24"
+                    android:layout_height="@dimen/et_dimen_24"
+                    android:layout_marginVertical="@dimen/et_dimen_12"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_arrow_sign" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/et_dimen_8"
+                    android:fontFamily="@font/roboto_medium"
+                    android:text="Đã dập tắt"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/et_text_size_16" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

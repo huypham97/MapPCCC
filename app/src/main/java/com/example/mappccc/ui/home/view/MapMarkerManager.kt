@@ -4,6 +4,8 @@ import android.content.Context
 import android.location.Location
 import com.example.mappccc.R
 import com.example.mappccc.domain.entities.MapPointDomainEntity
+import com.example.mappccc.ui.home.model.MarkerInfo
+import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.bitmapDescriptorFromVector
 import com.example.mappccc.utils.extentions.TAG
@@ -23,22 +25,17 @@ class MapMarkerManager(
     private val googleMap: GoogleMap,
     private val context: Context
 ) {
-    // Map to store markers for each layer type.
-    // Key is the layer ID, Value is the list of Markers belonging to that layer.
-    private val layerMarkers = mutableMapOf<String, MutableList<Marker>>()
+    // Single source of truth for ALL markers - organized by type and ID
+    private val allMarkers = mutableMapOf<String, MarkerInfo>()
 
-    // Map to store original icons for markers (for restoring after selection)
-    private val markerOriginalIcons = mutableMapOf<Marker, BitmapDescriptor?>()
+    // Quick access maps for efficient lookups
+    private val layerMarkers = mutableMapOf<String, MutableSet<String>>() // layerId -> set of marker keys
+    private var selectedLayerMarkerId: String? = null
+    private var selectedLocationMarkerId: String? = null
+    private var firePointMarkerId: String? = null
 
-    // Currently selected layer marker
-    private var selectedLayerMarker: Marker? = null
-
-    private var firePointMarker: Marker? = null
-
-    // Default marker icon for selected state
-    private val defaultSelectedIcon: BitmapDescriptor? by lazy {
-        null
-    }
+    // Default selected icon
+    private val defaultSelectedIcon: BitmapDescriptor? by lazy { null }
 
     private var onSelectedLocationMarkerShouldBeCleared: (() -> Unit)? = null
 
@@ -47,222 +44,324 @@ class MapMarkerManager(
     }
 
     /**
-     * Removes all existing markers for a specific layer type from the map.
-     *
-     * @param layerTypeId The ID of the layer type for which markers should be removed.
+     * Generates unique marker key
      */
-    fun clearMarkersForLayer(layerTypeId: String) {
-        // Get the list of markers for this layerTypeId.
-        layerMarkers[layerTypeId]?.let { markers ->
-            if (markers.isNotEmpty()) {
-                Logger.d(TAG, "Removing ${markers.size} markers for layer: $layerTypeId")
-                // Remove each marker from the map.
-                markers.forEach { marker ->
-                    // Clean up selected marker reference if it's being removed
-                    if (marker == selectedLayerMarker) {
-                        selectedLayerMarker = null
-                    }
-                    // Remove from original icons map
-                    markerOriginalIcons.remove(marker)
-                    marker.remove()
-                }
-                markers.clear() // Clear all marker references from the list.
-            } else {
-                Logger.d(TAG, "No markers to clear for layer: $layerTypeId")
-            }
-        } ?: Logger.d(TAG, "No marker list found for layer: $layerTypeId")
+    private fun generateMarkerKey(type: MarkerType, identifier: String = ""): String {
+        return "${type.tag}_${identifier}_${System.currentTimeMillis()}"
     }
 
     /**
-     * Displays a list of data points on the map for a specific layer type.
-     * This method will remove existing markers for that layerTypeId before adding new ones.
-     *
-     * @param layerTypeId The ID of the layer type for which the points should be displayed.
-     * @param points The list of MapPointDomainEntity to be displayed as markers.
+     * Removes all markers of a specific type, optionally filtered by layer
+     */
+    fun clearMarkers(type: MarkerType? = null, layerId: String? = null) {
+        val keysToRemove = when {
+            type != null && layerId != null -> {
+                // Clear specific layer markers
+                layerMarkers[layerId]?.filter {
+                    allMarkers[it]?.type == type
+                }?.toSet() ?: emptySet()
+            }
+            type != null -> {
+                // Clear all markers of specific type
+                allMarkers.filterValues { it.type == type }.keys
+            }
+            layerId != null -> {
+                // Clear all markers of specific layer
+                layerMarkers[layerId] ?: emptySet()
+            }
+            else -> {
+                // Clear all markers
+                allMarkers.keys.toSet()
+            }
+        }
+
+        keysToRemove.forEach { key ->
+            removeMarkerByKey(key)
+        }
+
+        // Clean up layer reference if clearing specific layer
+        layerId?.let { layerMarkers.remove(it) }
+
+        Logger.d(TAG, "Cleared ${keysToRemove.size} markers (type: $type, layerId: $layerId)")
+    }
+
+    /**
+     * Removes specific marker by key
+     */
+    private fun removeMarkerByKey(key: String) {
+        allMarkers[key]?.let { markerInfo ->
+            // Clean up references
+            when (markerInfo.type) {
+                MarkerType.LAYER_POINT -> {
+                    if (selectedLayerMarkerId == key) selectedLayerMarkerId = null
+                    markerInfo.layerId?.let { layerId ->
+                        layerMarkers[layerId]?.remove(key)
+                    }
+                }
+                MarkerType.SELECTED_LOCATION -> {
+                    if (selectedLocationMarkerId == key) selectedLocationMarkerId = null
+                }
+                MarkerType.FIRE_POINT -> {
+                    if (firePointMarkerId == key) firePointMarkerId = null
+                }
+            }
+
+            // Remove from map
+            markerInfo.marker.remove()
+            allMarkers.remove(key)
+        }
+    }
+
+    /**
+     * Legacy method - clears markers for specific layer
+     */
+    fun clearMarkersForLayer(layerTypeId: String) {
+        clearMarkers(type = MarkerType.LAYER_POINT, layerId = layerTypeId)
+    }
+
+    /**
+     * Shows points for a specific layer
      */
     fun showPointsForLayer(layerTypeId: String, points: List<MapPointDomainEntity>) {
         Logger.d(TAG, "Showing ${points.size} points for layer: $layerTypeId")
 
-        // Remove existing markers for this layer before adding new ones to avoid duplicates.
+        // Clear existing markers for this layer
         clearMarkersForLayer(layerTypeId)
 
-        // Initialize the marker list for this layer if it doesn't exist.
-        if (layerMarkers[layerTypeId] == null) {
-            layerMarkers[layerTypeId] = mutableListOf()
-        }
+        // Initialize layer marker set
+        layerMarkers[layerTypeId] = mutableSetOf()
 
-        // Add new markers for each data point.
+        // Add new markers
         points.forEach { point ->
             val latLng = LatLng(point.latitude, point.longitude)
             val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
+
+            val markerKey = generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.name}")
+
             val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
                 .position(latLng)
                 .title(point.name ?: "")
                 .snippet("Type: ${point.type}")
-                .icon(originalIcon) // Use custom icon.
+                .icon(originalIcon)
 
-            // Add marker to the map and store the reference.
-            val marker = googleMap.addMarker(markerOptions)
-            marker?.let {
-                layerMarkers[layerTypeId]?.add(it)
-                markerOriginalIcons[it] = originalIcon
-                it.tag = MarkerData(MARKER_TAG_LAYER_POINT, point)
+            googleMap.addMarker(markerOptions)?.let { marker ->
+                marker.tag = markerKey // Use key as tag for quick lookup
+
+                val markerInfo = MarkerInfo(
+                    type = MarkerType.LAYER_POINT,
+                    marker = marker,
+                    originalIcon = originalIcon,
+                    mapPoint = point,
+                    layerId = layerTypeId
+                )
+
+                allMarkers[markerKey] = markerInfo
+                layerMarkers[layerTypeId]?.add(markerKey)
             }
         }
     }
 
     /**
-     * Adds a single marker to the map.
-     *
-     * @param position The LatLng coordinates of the marker.
-     * @param title The title of the marker (displayed on click).
-     * @param snippet The snippet of the marker (additional information).
-     * @param icon Custom icon for the marker.
-     * @param tag Any object to assign to the marker's tag.
-     * @return The created Marker object, or null if it couldn't be added.
+     * Adds a single marker of any type
+     */
+    fun addMarker(
+        type: MarkerType,
+        position: LatLng,
+        title: String? = null,
+        snippet: String? = null,
+        icon: BitmapDescriptor? = null,
+        mapPoint: MapPointDomainEntity? = null,
+        layerId: String? = null
+    ): String? {
+        // Check constraints
+        when (type) {
+            MarkerType.FIRE_POINT -> {
+                if (hasFirePointMarker()) return null // Only one fire point allowed
+            }
+            MarkerType.SELECTED_LOCATION -> {
+                // Remove existing selected location marker
+                selectedLocationMarkerId?.let { removeMarkerByKey(it) }
+            }
+            MarkerType.LAYER_POINT -> {
+                // Layer markers should use showPointsForLayer method
+            }
+        }
+
+        val markerKey = generateMarkerKey(type, layerId ?: "")
+
+        val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
+            .position(position)
+
+        title?.let { markerOptions.title(it) }
+        snippet?.let { markerOptions.snippet(it) }
+        icon?.let { markerOptions.icon(it) }
+
+        return googleMap.addMarker(markerOptions)?.let { marker ->
+            marker.tag = markerKey
+
+            val markerInfo = MarkerInfo(
+                type = type,
+                marker = marker,
+                originalIcon = icon,
+                mapPoint = mapPoint,
+                layerId = layerId
+            )
+
+            allMarkers[markerKey] = markerInfo
+
+            // Update type-specific references
+            when (type) {
+                MarkerType.SELECTED_LOCATION -> selectedLocationMarkerId = markerKey
+                MarkerType.FIRE_POINT -> firePointMarkerId = markerKey
+                MarkerType.LAYER_POINT -> {
+                    layerId?.let { id ->
+                        layerMarkers.getOrPut(id) { mutableSetOf() }.add(markerKey)
+                    }
+                }
+            }
+
+            markerKey
+        }
+    }
+
+    /**
+     * Legacy method - adds single marker (defaults to selected location)
      */
     fun addSingleMarker(
         position: LatLng,
         title: String? = null,
         snippet: String? = null,
         icon: BitmapDescriptor? = null,
-        tag: Any? = null
+        tag: Any? = null,
     ): Marker? {
-        val markerOptions = com.google.android.gms.maps.model.MarkerOptions().position(position)
-        title?.let { markerOptions.title(it) }
-        snippet?.let { markerOptions.snippet(it) }
-        icon?.let { markerOptions.icon(it) }
-
-        val marker = googleMap.addMarker(markerOptions)
-        marker?.tag = tag ?: MarkerData(MARKER_TAG_SELECTED_LOCATION, null)
-        return marker
+        val markerKey = addMarker(
+            type = MarkerType.SELECTED_LOCATION,
+            position = position,
+            title = title,
+            snippet = snippet,
+            icon = icon
+        )
+        return markerKey?.let { allMarkers[it]?.marker }
     }
 
     /**
-     * Removes a specific marker from the map and from the management list.
-     *
-     * @param marker The Marker to remove.
+     * Legacy method - removes specific marker
      */
     fun removeMarker(marker: Marker?) {
-        marker?.let {
-            // Clean up selected marker reference if it's being removed
-            if (it == selectedLayerMarker) {
-                selectedLayerMarker = null
-            }
-            // Remove from original icons map
-            markerOriginalIcons.remove(it)
-            it.remove()
-        }
+        if (marker == null) return
+
+        val markerKey = marker.tag as? String ?: return
+        removeMarkerByKey(markerKey)
     }
 
     /**
-     * Handles marker click events. Returns true if the click was handled (for layer markers),
-     * false otherwise to allow default behavior.
-     *
-     * @param marker The clicked marker
-     * @param onLayerMarkerClicked Callback when a layer marker is clicked
-     * @return true if handled, false for default behavior
+     * Handles marker click events with unified approach
      */
     fun handleMarkerClick(
         marker: Marker,
         onLayerMarkerClicked: (MapPointDomainEntity) -> Unit
     ): Boolean {
-        val markerData = marker.tag as? MarkerData
+        val markerKey = marker.tag as? String ?: return false
+        val markerInfo = allMarkers[markerKey] ?: return false
 
-        return when (markerData?.type) {
-            MARKER_TAG_LAYER_POINT -> {
-                markerData.mapPoint?.let { mapPoint ->
+        return when (markerInfo.type) {
+            MarkerType.LAYER_POINT -> {
+                markerInfo.mapPoint?.let { mapPoint ->
                     // Reset previously selected marker
                     resetSelectedMarker()
-
                     onSelectedLocationMarkerShouldBeCleared?.invoke()
 
                     // Set new selected marker
-                    selectedLayerMarker = marker
-                    marker.setIcon(defaultSelectedIcon) // Change to default icon
+                    selectedLayerMarkerId = markerKey
+                    markerInfo.updateIcon(defaultSelectedIcon)
 
-                    // Trigger callback
                     onLayerMarkerClicked(mapPoint)
                 }
-                true // Consume the click event
+                true
             }
-
-            else -> false // Let default behavior handle it
+            else -> false
         }
     }
 
     /**
-     * Resets the currently selected layer marker to its original icon.
+     * Resets the currently selected layer marker
      */
     fun resetSelectedMarker() {
-        selectedLayerMarker?.let { marker ->
-            // Restore original icon
-            markerOriginalIcons[marker]?.let { originalIcon ->
-                marker.setIcon(originalIcon)
-            }
-            selectedLayerMarker = null
+        selectedLayerMarkerId?.let { key ->
+            allMarkers[key]?.restoreOriginalIcon()
+            selectedLayerMarkerId = null
         }
     }
 
     /**
-     * Data class to store marker metadata
+     * Fire point specific methods
      */
-    private data class MarkerData(
-        val type: String,
-        val mapPoint: MapPointDomainEntity? = null
-    )
-
     fun addFirePointMarker(position: LatLng): Boolean {
-        // Check if fire point marker already exists
-        if (firePointMarker != null) {
-            return false // Fire point already exists
-        }
-
         val fireIcon = bitmapDescriptorFromVector(context, R.drawable.ic_fire_point)
-        val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
-            .position(position)
-            .title("Điểm cháy")
-            .snippet("Cần được dập tắt")
-            .icon(fireIcon)
 
-        firePointMarker = googleMap.addMarker(markerOptions)
-        firePointMarker?.tag = MarkerData(MARKER_TAG_FIRE_POINT, null)
-
-        return true
+        return addMarker(
+            type = MarkerType.FIRE_POINT,
+            position = position,
+            title = "Điểm cháy",
+            snippet = "Cần được dập tắt",
+            icon = fireIcon
+        ) != null
     }
 
     fun removeFirePointMarker() {
-        firePointMarker?.remove()
-        firePointMarker = null
+        firePointMarkerId?.let { removeMarkerByKey(it) }
+    }
+
+    fun hasFirePointNearLocation(position: LatLng, tolerance: Float = 50f): Boolean {
+        return firePointMarkerId?.let { key ->
+            allMarkers[key]?.marker?.let { marker ->
+                val markerPos = marker.position
+                val distance = FloatArray(1)
+                Location.distanceBetween(
+                    position.latitude, position.longitude,
+                    markerPos.latitude, markerPos.longitude,
+                    distance
+                )
+                distance[0] <= tolerance
+            }
+        } == true
+    }
+
+    fun hasFirePointMarker(): Boolean = firePointMarkerId != null
+
+    /**
+     * Utility methods for getting marker information
+     */
+    fun getMarkerInfo(markerKey: String): MarkerInfo? = allMarkers[markerKey]
+
+    fun getMarkersByType(type: MarkerType): List<MarkerInfo> {
+        return allMarkers.values.filter { it.type == type }
+    }
+
+    fun getMarkersByLayer(layerId: String): List<MarkerInfo> {
+        return layerMarkers[layerId]?.mapNotNull { allMarkers[it] } ?: emptyList()
+    }
+
+    fun getTotalMarkerCount(): Int = allMarkers.size
+
+    fun getMarkerCountByType(type: MarkerType): Int {
+        return allMarkers.values.count { it.type == type }
     }
 
     /**
-     * Checks if there's already a fire point marker at the given location
-     * @param position The position to check
-     * @param tolerance The tolerance distance in meters (default 50m)
-     * @return true if a fire point exists within tolerance distance
+     * Debug method to log current marker state
      */
-    fun hasFirePointNearLocation(position: LatLng, tolerance: Float = 50f): Boolean {
-        firePointMarker?.let { marker ->
-            val markerPos = marker.position
-            val distance = FloatArray(1)
-            Location.distanceBetween(
-                position.latitude, position.longitude,
-                markerPos.latitude, markerPos.longitude,
-                distance,
-            )
-            return distance[0] <= tolerance
+    fun logMarkerState() {
+        Logger.d(TAG, "=== Marker State ===")
+        Logger.d(TAG, "Total markers: ${allMarkers.size}")
+        MarkerType.values().forEach { type ->
+            val count = getMarkerCountByType(type)
+            Logger.d(TAG, "${type.name}: $count markers")
         }
-        return false
-    }
-
-    fun hasFirePointMarker(): Boolean {
-        return firePointMarker != null
-    }
-
-    companion object {
-        private const val MARKER_TAG_LAYER_POINT = "layer_point"
-        private const val MARKER_TAG_SELECTED_LOCATION = "selected_location"
-        private const val MARKER_TAG_FIRE_POINT = "fire_point"
+        Logger.d(TAG, "Layer markers: ${layerMarkers.keys}")
+        Logger.d(TAG, "Selected layer: $selectedLayerMarkerId")
+        Logger.d(TAG, "Selected location: $selectedLocationMarkerId")
+        Logger.d(TAG, "Fire point: $firePointMarkerId")
+        Logger.d(TAG, "==================")
     }
 }

@@ -3,8 +3,14 @@ package com.example.mappccc.ui.base
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -15,7 +21,9 @@ import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import androidx.navigation.navOptions
 import com.example.mappccc.R
+import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.Logger
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.lang.ref.WeakReference
@@ -519,5 +527,116 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     private fun cleanupResultRequest(requestKey: String) {
         pendingContinuations.remove(requestKey)
         currentFragment?.parentFragmentManager?.clearFragmentResultListener(requestKey)
+    }
+
+    override fun showTopNotification(
+        message: String,
+        backgroundColor: Int?,
+        textColor: Int?,
+        iconResId: Int?
+    ) {
+        ensureStarted {
+            try {
+                // Get the root view from current fragment or activity
+                val rootView = getCurrentRootView()
+                if (rootView != null) {
+                    val snackbar = Snackbar.make(rootView, message, Snackbar.LENGTH_SHORT)
+                    val view = snackbar.view
+                    val textView =
+                        view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
+
+                    // Configure snackbar to appear at top
+                    val params = view.layoutParams as ViewGroup.MarginLayoutParams
+                    params.setMargins(16, 16, 16, 0)
+                    view.layoutParams = params
+
+                    // Apply custom colors if provided
+                    backgroundColor?.let { bgColor ->
+                        val drawable = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            setColor(CommonUtils.getColor(bgColor))
+                            cornerRadii = floatArrayOf(
+                                24f, 24f,
+                                24f, 24f,
+                                0f, 0f,
+                                0f, 0f,
+                            )
+                        }
+                        view.background = drawable
+                    } ?: run {
+                        val drawable = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            setColor(CommonUtils.getColor(R.color.black))
+                            cornerRadii = floatArrayOf(
+                                24f, 24f,
+                                24f, 24f,
+                                0f, 0f,
+                                0f, 0f,
+                            )
+                        }
+                        view.background = drawable
+                    }
+
+                    textColor?.let { txtColor ->
+                        textView.setTextColor(ContextCompat.getColor(view.context, txtColor))
+                    }
+
+                    // Add icon if provided
+                    iconResId?.let { iconId ->
+                        val drawable = ContextCompat.getDrawable(view.context, iconId)
+                        drawable?.let {
+                            // Tint icon to match text color if specified
+                            textColor?.let { color ->
+                                DrawableCompat.setTint(
+                                    it,
+                                    ContextCompat.getColor(view.context, color)
+                                )
+                            }
+
+                            // Set compound drawable to the left of text
+                            textView.setCompoundDrawablesWithIntrinsicBounds(it, null, null, null)
+                            textView.compoundDrawablePadding = 16
+                        }
+                    }
+
+                    // Remove anchor to show at top instead of bottom
+                    snackbar.setAnchorView(null)
+
+                    // Customize appearance for top notification
+                    view.translationY = -view.height.toFloat()
+                    view.animate()
+                        .translationY(0f)
+                        .setDuration(300)
+                        .start()
+
+                    snackbar.show()
+
+                    // Auto dismiss after 2 seconds
+                    view.postDelayed({
+                        if (snackbar.isShown) {
+                            snackbar.dismiss()
+                        }
+                    }, 2000)
+                } else {
+                    Logger.w(warningString = "Cannot show notification: No root view available")
+                }
+            } catch (e: Exception) {
+                Logger.e(errorString = "Error showing top notification: ${e.message}")
+            }
+        }
+    }
+
+    private fun getCurrentRootView(): View? {
+        return try {
+            currentFragment?.view?.let { return it }
+        } catch (e: Exception) {
+            Logger.e(errorString = "Error getting root view: ${e.message}")
+            try {
+                activity?.findViewById(android.R.id.content)
+            } catch (e2: Exception) {
+                Logger.e(errorString = "Failed to get activity root view: ${e2.message}")
+                null
+            }
+        }
     }
 }

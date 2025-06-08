@@ -30,4 +30,16 @@
     <string name="text_direct_current">Chỉ đường từ vị trí hiện tại</string>
     <string name="text_direct_fire">Chỉ đường từ đám cháy</string>
     <string name="text_lat_long">%1$f, %2$f</string>
+    <string name="text_police">Công an</string>
+    <string name="text_electricity">Điện lực</string>
+    <string name="text_medical">Y tế</string>
+    <string name="text_water_resource">Nguồn nước</string>
+    <string name="text_fire_hydrant">Trụ cứu hỏa</string>
+    <string name="text_police_firefighting">Đội PCCC</string>
+    <string name="text_vehicle">Phương tiện</string>
+
+    <string name="notify_cannot_determine_current_location">Không thể xác định vị trí hiện tại!</string>
+    <string name="notify_remove_old_fire_point">Vui lòng đánh dấu điểm hỏa hoạn cũ đã được dập đám cháy trước khi thêm điểm mới</string>
+    <string name="notify_marked_burning_point">Đã đánh dấu điểm cháy</string>
+    <string name="notify_cannot_add_more">Không thể thêm điểm cháy</string>
 </resources>

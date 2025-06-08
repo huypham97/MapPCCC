@@ -18,6 +18,7 @@ import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
 import com.example.mappccc.ui.home.model.BottomSheetType
+import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.ui.maptype.viewmodel.MapTypeBottomSheetViewModel
@@ -60,9 +61,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
     }
 
-    // Store the selected location marker separately
-    private var selectedLocationMarker: Marker? = null
-
     private lateinit var bottomSheetHelper: BottomSheetHelper
 
     private lateinit var mapMarkerManager: MapMarkerManager
@@ -75,11 +73,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         mapMarkerManager = MapMarkerManager(googleMap, requireContext())
 
         mapMarkerManager.setOnSelectedLocationMarkerShouldBeClearedCallback {
-            selectedLocationMarker?.let { marker ->
-                mapMarkerManager.removeMarker(marker)
-                selectedLocationMarker = null
-                Logger.d(TAG, "Selected location marker cleared due to layer marker selection")
-            }
+            // Clear selected location marker when layer marker is selected
+            mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
+            Logger.d(TAG, "Selected location marker cleared due to layer marker selection")
         }
     }
 
@@ -121,9 +117,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             fragmentFactoryMap = fragmentFactoryMap,
             onBottomSheetHidden = {
                 mapMarkerManager.resetSelectedMarker()
-                mapMarkerManager.removeMarker(selectedLocationMarker)
-                selectedLocationMarker = null // Reset the marker reference.
-                bindRouterManager() // Rebind the router manager.
+                // Clear selected location marker
+                mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
+                // Rebind the router manager.
+                bindRouterManager()
             }
         )
     }
@@ -214,23 +211,21 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             when (event) {
                 is MainEvent.SelectLocationEvent -> {
                     if (event.location.latitude != null && event.location.longitude != null) {
-                        // Clear previous selected location marker
-                        selectedLocationMarker?.let { mapMarkerManager.removeMarker(it) }
-                        selectedLocationMarker = null
-
                         val location = LatLng(event.location.latitude, event.location.longitude)
                         moveToLocation(location)
-                        selectedLocationMarker = mapMarkerManager.addSingleMarker(
+
+                        // Add selected location marker using unified manager
+                        mapMarkerManager.addMarker(
+                            type = MarkerType.SELECTED_LOCATION,
                             position = location,
-                            title = event.location.description,
+                            title = event.location.description
                         )
 
-                        // Prepare data for the bottom sheet
+                        // Show bottom sheet
                         val bundle = Bundle().apply {
                             putParcelable("latLng", location)
                             putString("title", event.location.description)
                         }
-                        // Show the DetailLocation bottom sheet
                         bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
                     }
                 }
@@ -358,49 +353,46 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         super.onMapClicked(latLng)
 
         // Prevent adding marker if the click is on the visible bottom sheet
-        if (bottomSheetHelper.isBottomSheetShowing()) { //
-            val bottomSheetView = binding.persistentBottomSheetContainer //
-            val hitRect = android.graphics.Rect() //
-            bottomSheetView.getHitRect(hitRect) //
+        if (bottomSheetHelper.isBottomSheetShowing()) {
+            val bottomSheetView = binding.persistentBottomSheetContainer
+            val hitRect = android.graphics.Rect()
+            bottomSheetView.getHitRect(hitRect)
 
             // Access the googleMap from BaseMapFragment
             googleMap?.let { map -> //
-                val screenPoint = map.projection.toScreenLocation(latLng) //
-                val eventX = screenPoint.x //
-                val eventY = screenPoint.y //
+                val screenPoint = map.projection.toScreenLocation(latLng)
+                val eventX = screenPoint.x
+                val eventY = screenPoint.y
 
                 // Check if the click occurred within the bounds of the bottom sheet
-                if (hitRect.contains(eventX, eventY)) { //
-                    Logger.d(TAG, "Map click ignored, occurred on bottom sheet.") //
-                    return //
+                if (hitRect.contains(eventX, eventY)) {
+                    Logger.d(TAG, "Map click ignored, occurred on bottom sheet.")
+                    return
                 }
             } ?: run {
                 Logger.e(
                     TAG,
                     "GoogleMap instance is not initialized, cannot check click location against bottom sheet."
-                ) //
-                // Decide how to handle this. For now, it will proceed to add the marker if map is null.
+                )
             }
         }
 
         // Reset any selected layer marker when clicking on empty map area
         mapMarkerManager.resetSelectedMarker()
 
-        // Clear previous selected location marker
-        selectedLocationMarker?.let { mapMarkerManager.removeMarker(it) }
-        selectedLocationMarker = null
+        // Add selected location marker at clicked position
+        mapMarkerManager.addMarker(
+            type = MarkerType.SELECTED_LOCATION,
+            position = latLng,
+        )
 
-        // Create new selected location marker at clicked position
-        selectedLocationMarker = mapMarkerManager.addSingleMarker(position = latLng)
+        Logger.d(TAG, "Selected location marker created at: $latLng")
 
-        Logger.d(TAG, "Selected location marker created at: $latLng") //
-
-        // Prepare data for the DetailLocation bottom sheet
-        val bundle = Bundle().apply { //
-            putParcelable("latLng", latLng) //
-            putString("title", getString(R.string.title_pinned_locate)) //
+        // Show bottom sheet
+        val bundle = Bundle().apply {
+            putParcelable("latLng", latLng)
+            putString("title", getString(R.string.title_pinned_locate))
         }
-        // Show the DetailLocation bottom sheet
         bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
     }
 

@@ -11,13 +11,14 @@ import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavController
 import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
+import com.example.mappccc.R
 
 interface RouterManager {
 
     val activity: FragmentActivity?
 
     val currentFragment: Fragment?
-    
+
     val navController: NavController?
 
     fun initNavController(navController: NavController?)
@@ -27,26 +28,26 @@ interface RouterManager {
     fun setCurrentFragment(fragment: Fragment)
 
     fun getCurrentFragment(): BaseFragment<*>?
-    
+
     fun showDialogFragmentNonSuspend(
         fragment: BaseDialogFragment<*>,
         tag: String,
         args: Bundle?,
         isRemoveFromBackStackOnDismiss: Boolean,
     )
-    
+
     fun showBottomSheetDialogFragment(
         fragment: BaseBottomSheetDialogFragment<*>,
         tag: String,
         args: Bundle?,
     )
-    
+
     fun removeFragment(
         tag: String,
         enterAnimation: Int,
         exitAnimation: Int,
     )
-    
+
     fun showDialogFragment(
         fragment: BaseDialogFragment<*>,
         tag: String,
@@ -59,14 +60,14 @@ interface RouterManager {
         fragment: Fragment,
         tag: String,
     )
-    
+
     fun addFragment(
         containerId: Int,
         fragment: Fragment,
         args: Bundle?,
         tag: String,
     )
-    
+
     fun addOrReplaceFragment(
         containerId: Int,
         fragment: Fragment,
@@ -156,4 +157,38 @@ interface RouterManager {
     fun setResultAndBack(requestKey: String, result: Bundle)
 
     fun setResult(requestKey: String, result: Bundle)
+
+    fun showTopNotification(
+        message: String,
+        backgroundColor: Int? = null,
+        textColor: Int? = null,
+        iconResId: Int? = null,
+    )
+}
+
+fun RouterManager.showSuccessNotification(message: String) {
+    showTopNotification(
+        message = message,
+        backgroundColor = R.color.color_61A119,
+        textColor = R.color.white,
+        iconResId = R.drawable.ic_check,
+    )
+}
+
+fun RouterManager.showErrorNotification(message: String) {
+    showTopNotification(
+        message = message,
+        backgroundColor = R.color.color_F94230,
+        textColor = R.color.white,
+        iconResId = R.drawable.ic_close,
+    )
+}
+
+fun RouterManager.showWarningNotification(message: String) {
+    showTopNotification(
+        message = message,
+        backgroundColor = R.color.color_F7C42B,
+        textColor = R.color.white,
+        iconResId = R.drawable.ic_warning,
+    )
 }

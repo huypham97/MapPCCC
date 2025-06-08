@@ -45,8 +45,10 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
         return binding.root
     }
 
+    protected fun getRouterManager() = baseActivity?.routerManager
+
     open fun bindRouterManager() {
-        baseActivity?.routerManager?.setCurrentFragment(this)
+        getRouterManager()?.setCurrentFragment(this)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -68,7 +70,7 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
             return
         }
         lifecycleScope.launch {
-            if (baseActivity?.routerManager?.backToPreviousScreen() == false) {
+            if (getRouterManager()?.backToPreviousScreen() == false) {
                 activity?.finish()
             }
         }
@@ -114,6 +116,6 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
     }
 
     protected fun setResultAndFinish(requestKey: String, result: Bundle) {
-        baseActivity?.routerManager?.setResultAndBack(requestKey, result)
+        getRouterManager()?.setResultAndBack(requestKey, result)
     }
 }
