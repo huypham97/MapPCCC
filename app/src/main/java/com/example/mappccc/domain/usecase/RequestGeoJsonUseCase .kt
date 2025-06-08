@@ -74,6 +74,9 @@ class RequestGeoJsonUseCaseImpl @Inject constructor(
                         name = properties?.name,
                         id = properties?.id,
                         iconPoi = layerType.iconPoi,
+                        note = properties?.note,
+                        code = properties?.code,
+                        status = properties?.status,
                     )
                 )
             }

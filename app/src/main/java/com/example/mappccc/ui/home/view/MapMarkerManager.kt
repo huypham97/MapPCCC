@@ -6,6 +6,7 @@ import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.bitmapDescriptorFromVector
 import com.example.mappccc.utils.extentions.TAG
 import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 
@@ -24,6 +25,23 @@ class MapMarkerManager(
     // Key is the layer ID, Value is the list of Markers belonging to that layer.
     private val layerMarkers = mutableMapOf<String, MutableList<Marker>>()
 
+    // Map to store original icons for markers (for restoring after selection)
+    private val markerOriginalIcons = mutableMapOf<Marker, BitmapDescriptor?>()
+
+    // Currently selected layer marker
+    private var selectedLayerMarker: Marker? = null
+
+    // Default marker icon for selected state
+    private val defaultSelectedIcon: BitmapDescriptor? by lazy {
+        null
+    }
+
+    private var onSelectedLocationMarkerShouldBeCleared: (() -> Unit)? = null
+
+    fun setOnSelectedLocationMarkerShouldBeClearedCallback(callback: () -> Unit) {
+        onSelectedLocationMarkerShouldBeCleared = callback
+    }
+
     /**
      * Removes all existing markers for a specific layer type from the map.
      *
@@ -36,6 +54,12 @@ class MapMarkerManager(
                 Logger.d(TAG, "Removing ${markers.size} markers for layer: $layerTypeId")
                 // Remove each marker from the map.
                 markers.forEach { marker ->
+                    // Clean up selected marker reference if it's being removed
+                    if (marker == selectedLayerMarker) {
+                        selectedLayerMarker = null
+                    }
+                    // Remove from original icons map
+                    markerOriginalIcons.remove(marker)
                     marker.remove()
                 }
                 markers.clear() // Clear all marker references from the list.
@@ -66,15 +90,20 @@ class MapMarkerManager(
         // Add new markers for each data point.
         points.forEach { point ->
             val latLng = LatLng(point.latitude, point.longitude)
+            val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
             val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
                 .position(latLng)
                 .title(point.name ?: "")
                 .snippet("Type: ${point.type}")
-                .icon(bitmapDescriptorFromVector(context, point.iconPoi)) // Use custom icon.
+                .icon(originalIcon) // Use custom icon.
 
             // Add marker to the map and store the reference.
             val marker = googleMap.addMarker(markerOptions)
-            marker?.let { layerMarkers[layerTypeId]?.add(it) }
+            marker?.let {
+                layerMarkers[layerTypeId]?.add(it)
+                markerOriginalIcons[it] = originalIcon
+                it.tag = MarkerData(MARKER_TAG_LAYER_POINT, point)
+            }
         }
     }
 
@@ -92,7 +121,7 @@ class MapMarkerManager(
         position: LatLng,
         title: String? = null,
         snippet: String? = null,
-        icon: com.google.android.gms.maps.model.BitmapDescriptor? = null,
+        icon: BitmapDescriptor? = null,
         tag: Any? = null
     ): Marker? {
         val markerOptions = com.google.android.gms.maps.model.MarkerOptions().position(position)
@@ -101,7 +130,7 @@ class MapMarkerManager(
         icon?.let { markerOptions.icon(it) }
 
         val marker = googleMap.addMarker(markerOptions)
-        marker?.tag = tag
+        marker?.tag = tag ?: MarkerData(MARKER_TAG_SELECTED_LOCATION, null)
         return marker
     }
 
@@ -111,10 +140,76 @@ class MapMarkerManager(
      * @param marker The Marker to remove.
      */
     fun removeMarker(marker: Marker?) {
-        marker?.remove()
-        // Need to remove the marker from layerMarkers if it's managed there.
-        // However, for selectedLocationMarker, it doesn't belong to layerMarkers.
-        // This logic can be more complex if a marker can belong to multiple layers.
-        // Currently, we just call remove() on the marker.
+        marker?.let {
+            // Clean up selected marker reference if it's being removed
+            if (it == selectedLayerMarker) {
+                selectedLayerMarker = null
+            }
+            // Remove from original icons map
+            markerOriginalIcons.remove(it)
+            it.remove()
+        }
+    }
+
+    /**
+     * Handles marker click events. Returns true if the click was handled (for layer markers),
+     * false otherwise to allow default behavior.
+     *
+     * @param marker The clicked marker
+     * @param onLayerMarkerClicked Callback when a layer marker is clicked
+     * @return true if handled, false for default behavior
+     */
+    fun handleMarkerClick(
+        marker: Marker,
+        onLayerMarkerClicked: (MapPointDomainEntity) -> Unit
+    ): Boolean {
+        val markerData = marker.tag as? MarkerData
+
+        return when (markerData?.type) {
+            MARKER_TAG_LAYER_POINT -> {
+                markerData.mapPoint?.let { mapPoint ->
+                    // Reset previously selected marker
+                    resetSelectedMarker()
+
+                    onSelectedLocationMarkerShouldBeCleared?.invoke()
+
+                    // Set new selected marker
+                    selectedLayerMarker = marker
+                    marker.setIcon(defaultSelectedIcon) // Change to default icon
+
+                    // Trigger callback
+                    onLayerMarkerClicked(mapPoint)
+                }
+                true // Consume the click event
+            }
+
+            else -> false // Let default behavior handle it
+        }
+    }
+
+    /**
+     * Resets the currently selected layer marker to its original icon.
+     */
+    fun resetSelectedMarker() {
+        selectedLayerMarker?.let { marker ->
+            // Restore original icon
+            markerOriginalIcons[marker]?.let { originalIcon ->
+                marker.setIcon(originalIcon)
+            }
+            selectedLayerMarker = null
+        }
+    }
+
+    /**
+     * Data class to store marker metadata
+     */
+    private data class MarkerData(
+        val type: String,
+        val mapPoint: MapPointDomainEntity? = null
+    )
+
+    companion object {
+        private const val MARKER_TAG_LAYER_POINT = "layer_point"
+        private const val MARKER_TAG_SELECTED_LOCATION = "selected_location"
     }
 }

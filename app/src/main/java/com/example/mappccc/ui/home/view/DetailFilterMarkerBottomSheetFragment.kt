@@ -4,14 +4,15 @@ import android.os.Bundle
 import androidx.lifecycle.LifecycleOwner
 import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogFragmentDetailFilterMarkerBinding
-import com.example.mappccc.ui.base.BaseBottomSheetDialogFragment
+import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseFragment
+import com.example.mappccc.utils.extentions.getParcelableCompat
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
-import com.google.android.gms.maps.model.LatLng
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class DetailFilterMarkerBottomSheetFragment: BaseFragment<BottomSheetDialogFragmentDetailFilterMarkerBinding>() {
+class DetailFilterMarkerBottomSheetFragment :
+    BaseFragment<BottomSheetDialogFragmentDetailFilterMarkerBinding>() {
 
     override fun getLayoutResId(): Int = R.layout.bottom_sheet_dialog_fragment_detail_filter_marker
 
@@ -28,6 +29,18 @@ class DetailFilterMarkerBottomSheetFragment: BaseFragment<BottomSheetDialogFragm
 
     override fun initViews(savedInstanceState: Bundle?) {
         super.initViews(savedInstanceState)
+        val mapPoint =
+            arguments?.getParcelableCompat<MapPointDomainEntity>(DETAIL_FILTER_MARKER_KEY)
+        mapPoint?.let {
+            binding.tvHydrantName.text = it.name
+            binding.tvHydrantType.text = it.note
+            binding.tvCoordinates.text =
+                getString(R.string.text_lat_long, it.latitude, it.longitude)
+            binding.tvHydrantCode.text = it.code
+        }
+    }
 
+    companion object {
+        const val DETAIL_FILTER_MARKER_KEY = "DETAIL_FILTER_MARKER_KEY"
     }
 }

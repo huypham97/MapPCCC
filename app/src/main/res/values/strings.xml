@@ -29,4 +29,5 @@
     <string name="text_map_type_satellite">Vệ tinh</string>
     <string name="text_direct_current">Chỉ đường từ vị trí hiện tại</string>
     <string name="text_direct_fire">Chỉ đường từ đám cháy</string>
+    <string name="text_lat_long">%1$f, %2$f</string>
 </resources>

@@ -11,4 +11,7 @@ data class MapPointDomainEntity(
     val name: String? = null,
     val id: Int? = null,
     val iconPoi: Int,
+    val note: String? = null,
+    val code: String? = null,
+    val status: Int? = null,
 ) : Parcelable

@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.fragment.app.FragmentManager
 import com.example.mappccc.ui.base.BaseFragment
+import com.example.mappccc.ui.home.model.BottomSheetType
 import com.example.mappccc.ui.home.view.DetailLocationBottomSheetFragment
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG

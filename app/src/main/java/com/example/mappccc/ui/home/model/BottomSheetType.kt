@@ -1,7 +1,7 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.home.model
 
 enum class BottomSheetType {
     DETAIL_LOCATION,
-    MAP_TYPE,
+    DETAIL_FILTER_MARKER,
     OTHER_BOTTOM_SHEET_TYPE
 }

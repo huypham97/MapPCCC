@@ -10,7 +10,8 @@ import com.google.android.gms.maps.model.LatLng
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class DetailLocationBottomSheetFragment: BaseFragment<BottomSheetDialogFragmentDetailLocationBinding>() {
+class DetailLocationBottomSheetFragment :
+    BaseFragment<BottomSheetDialogFragmentDetailLocationBinding>() {
 
     override fun getLayoutResId(): Int = R.layout.bottom_sheet_dialog_fragment_detail_location
 
@@ -33,7 +34,8 @@ class DetailLocationBottomSheetFragment: BaseFragment<BottomSheetDialogFragmentD
 
             // Hiển thị tọa độ nếu có.
             if (latLng != null) {
-                binding.tvLatlnText.text = "${latLng.latitude}, ${latLng.longitude}"
+                binding.tvLatlnText.text =
+                    getString(R.string.text_lat_long, latLng.latitude, latLng.longitude)
             }
             // Hiển thị tiêu đề vị trí.
             binding.tvLocationTitle.text = title
