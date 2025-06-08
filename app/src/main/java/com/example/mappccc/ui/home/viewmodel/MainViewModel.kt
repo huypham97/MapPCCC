@@ -178,7 +178,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun goToDetailLocationScreen() {
-        mainRouter.goToDetailLocationScreen()
+    fun showMapTypeDialog(mapType: Int, key: String) {
+        mainRouter.showMapTypeDialog(mapType, key)
     }
 }

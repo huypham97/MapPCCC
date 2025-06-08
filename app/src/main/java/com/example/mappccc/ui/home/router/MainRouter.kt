@@ -1,13 +1,11 @@
 package com.example.mappccc.ui.home.router
 
-import android.R.attr.fragment
-import android.R.attr.tag
 import android.os.Bundle
 import android.widget.Toast
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.RouterManager
-import com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetDialogFragment
 import com.example.mappccc.ui.home.view.MainFragmentDirections
+import com.example.mappccc.ui.maptype.view.MapTypeBottomSheetFragment
 import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.extentions.TAG
 import javax.inject.Inject
@@ -17,7 +15,7 @@ interface MainRouter {
 
     suspend fun goToSearchScreen(requestKey: String): Bundle
 
-    fun goToDetailLocationScreen()
+    fun showMapTypeDialog(mapType: Int, key: String)
 }
 
 class MainRouterImpl @Inject constructor(
@@ -38,12 +36,14 @@ class MainRouterImpl @Inject constructor(
         )
     }
 
-    override fun goToDetailLocationScreen() {
-        val fragment = DetailLocationBottomSheetDialogFragment()
+    override fun showMapTypeDialog(mapType: Int, key: String) {
+        val fragment = MapTypeBottomSheetFragment()
         routerManager.showBottomSheetDialogFragment(
             fragment = fragment,
             tag = fragment.TAG,
-            args = null,
+            args = Bundle().apply {
+                putInt(key, mapType)
+            },
         )
     }
 }

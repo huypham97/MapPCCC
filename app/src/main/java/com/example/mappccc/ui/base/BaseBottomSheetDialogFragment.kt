@@ -125,7 +125,8 @@ abstract class BaseBottomSheetDialogFragment<B : ViewDataBinding> :
         dismiss()
     }
 
-    abstract fun initData()
+    open fun initData() {
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

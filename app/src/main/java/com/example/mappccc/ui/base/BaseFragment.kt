@@ -45,7 +45,7 @@ abstract class BaseFragment<B : ViewDataBinding> : Fragment() {
         return binding.root
     }
 
-    private fun bindRouterManager() {
+    open fun bindRouterManager() {
         baseActivity?.routerManager?.setCurrentFragment(this)
     }
 

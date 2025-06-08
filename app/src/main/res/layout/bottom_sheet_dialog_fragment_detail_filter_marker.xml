@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_white_round_top_corner"
+        android:elevation="@dimen/et_dimen_8"
+        android:paddingBottom="@dimen/et_dimen_24"
+        android:translationZ="@dimen/et_dimen_4">
+
+        <ImageView
+            android:id="@+id/iv_handle_bar"
+            android:layout_width="53dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:scaleType="center"
+            android:src="@drawable/ic_line"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/tv_hydrant_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:fontFamily="@font/roboto_medium"
+            android:text="Trụ 159"
+            android:textColor="@color/color_1d2939"
+            android:textSize="@dimen/et_text_size_20"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <ImageView
+            android:id="@+id/iv_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:layout_marginEnd="@dimen/et_dimen_24"
+            android:background="?attr/actionBarItemBackground"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close_gray"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <TextView
+            android:id="@+id/tv_hydrant_type"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="@dimen/et_dimen_4"
+            android:fontFamily="@font/roboto_regular"
+            android:text="Trụ nước chữa cháy"
+            android:textColor="@color/color_475467"
+            android:textSize="@dimen/et_text_size_14"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_hydrant_name" />
+
+        <LinearLayout
+            android:id="@+id/ll_coordinates"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_hydrant_type">
+
+            <ImageView
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:src="@drawable/ic_latlong" />
+
+            <TextView
+                android:id="@+id/tv_coordinates"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/roboto_regular"
+                android:text="20.951222 , 106.318472"
+                android:textColor="@color/color_475467"
+                android:textSize="@dimen/et_text_size_14" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ll_hydrant_id"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_coordinates">
+
+            <ImageView
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:src="@drawable/ic_qr_code" />
+
+            <TextView
+                android:id="@+id/tv_hydrant_code"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/roboto_regular"
+                android:text="T159-HD"
+                android:textColor="@color/color_475467"
+                android:textSize="@dimen/et_text_size_14" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ll_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_hydrant_id">
+
+            <ImageView
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_check_blue" />
+
+            <TextView
+                android:id="@+id/tv_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/roboto_regular"
+                android:text="Hoạt động"
+                android:textColor="@color/color_34c759"
+                android:textSize="@dimen/et_text_size_14" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_navigate_current_location"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/et_dimen_48"
+            android:layout_marginHorizontal="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_24"
+            android:background="@drawable/bg_blue_corner_8"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_status">
+
+            <ImageView
+                android:layout_width="@dimen/et_dimen_24"
+                android:layout_height="@dimen/et_dimen_24"
+                android:scaleType="centerInside"
+                android:layout_marginVertical="@dimen/et_dimen_12"
+                android:src="@drawable/ic_arrow_sign" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_8"
+                android:fontFamily="@font/roboto_medium"
+                android:text="@string/text_direct_current"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/et_text_size_16" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_navigate_fire_location"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/et_dimen_48"
+            android:layout_marginHorizontal="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_12"
+            android:background="@drawable/bg_red_corner_8"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btn_navigate_current_location">
+
+            <ImageView
+                android:layout_width="@dimen/et_dimen_24"
+                android:layout_height="@dimen/et_dimen_24"
+                android:scaleType="centerInside"
+                android:layout_marginVertical="@dimen/et_dimen_12"
+                android:src="@drawable/ic_arrow_sign" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_8"
+                android:fontFamily="@font/roboto_medium"
+                android:text="@string/text_direct_fire"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/et_text_size_16" />
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

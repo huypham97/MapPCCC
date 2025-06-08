@@ -29,6 +29,10 @@ abstract class BaseViewModel<S, E> : ViewModel(), Observable, Serializable {
     )
     val uiEvent: SharedFlow<Event<E>> = _uiEvent.asSharedFlow()
 
+    fun updateUiState(block: S.() -> S) {
+        _uiState.value = _uiState.value.block()
+    }
+
     protected fun emitEvent(event: E) {
         _uiEvent.tryEmit(Event(event))
     }

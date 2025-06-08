@@ -23,4 +23,10 @@
     <string name="text_search_results">Kết quả tìm kiếm</string>
     <string name="text_sign">Chỉ đường</string>
     <string name="text_fire_mark">Đánh dấu đám cháy</string>
+    <string name="title_pinned_locate">Địa điểm đã ghim</string>
+    <string name="title_map_type">Loại bản đồ</string>
+    <string name="text_map_type_normal">Mặc định</string>
+    <string name="text_map_type_satellite">Vệ tinh</string>
+    <string name="text_direct_current">Chỉ đường từ vị trí hiện tại</string>
+    <string name="text_direct_fire">Chỉ đường từ đám cháy</string>
 </resources>

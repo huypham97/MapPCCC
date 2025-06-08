@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -12,28 +13,31 @@ import com.example.mappccc.R
 import com.example.mappccc.databinding.FragmentMainBinding
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
-import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
+import com.example.mappccc.ui.home.view.DetailLocationBottomSheetFragment
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
+import com.example.mappccc.ui.maptype.viewmodel.MapTypeBottomSheetViewModel
 import com.example.mappccc.utils.Logger
-import com.example.mappccc.utils.bitmapDescriptorFromVector
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.observe
 import com.example.mappccc.utils.extentions.observeEvent
 import com.example.mappccc.utils.system.ScreenUtils
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainFragment : BaseMapFragment<FragmentMainBinding>() {
+class MainFragment : BaseMapFragment<FragmentMainBinding>(), GoogleMap.OnMarkerClickListener {
 
     private val viewModel: MainViewModel by viewModels()
+
+    private val mapTypeBottomSheetViewModel: MapTypeBottomSheetViewModel by activityViewModels()
 
     private val filterChipAdapter: FilterChipAdapter by lazy {
         FilterChipAdapter().apply {
@@ -59,12 +63,19 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     // Store the selected location marker separately
     private var selectedLocationMarker: Marker? = null
 
+    private lateinit var bottomSheetHelper: BottomSheetHelper
+
+    private lateinit var mapMarkerManager: MapMarkerManager
+
+    private var selectedLayerMarker: Marker? = null
+    private var originalSelectedLayerMarkerIcon: BitmapDescriptor? = null
+
     override fun getLayoutResId(): Int = R.layout.fragment_main
 
     override fun getLifeCycleOwner(): LifecycleOwner = this
 
     override fun onMapReadyAndPermissionsGranted(googleMap: GoogleMap) {
-        // do nothing
+        mapMarkerManager = MapMarkerManager(googleMap, requireContext())
     }
 
     override fun getMapContainerId(): Int = binding.map.id
@@ -88,6 +99,36 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         setupFilterChips()
         viewModel.loadFilterList()
+        setupBottomSheetHelper()
+    }
+
+    private fun setupBottomSheetHelper() {
+        // Định nghĩa map factory để BottomSheetHelper không phụ thuộc vào lớp cụ thể.
+        // Define a map factory so BottomSheetHelper doesn't depend on a specific class.
+        val fragmentFactoryMap = mapOf(
+            BottomSheetType.DETAIL_LOCATION to { bundle: Bundle? ->
+                // Create DetailLocationBottomSheetFragment and assign arguments
+                DetailLocationBottomSheetFragment().apply { arguments = bundle }
+            },
+        )
+        bottomSheetHelper = BottomSheetHelper(
+            fragmentManager = childFragmentManager, // Sử dụng childFragmentManager cho các fragment Bottom Sheet.
+            bottomSheetContainer = binding.persistentBottomSheetContainer,
+            bottomSheetContentContainerId = binding.bottomSheetContentFragmentContainer.id,
+            fragmentFactoryMap = fragmentFactoryMap,
+            onBottomSheetHidden = {
+                mapMarkerManager.removeMarker(selectedLocationMarker)
+                selectedLocationMarker = null // Reset the marker reference.
+                bindRouterManager() // Rebind the router manager.
+            }
+        )
+    }
+
+    /**
+     * Hides the Bottom Sheet via BottomSheetHelper.
+     */
+    fun hideBottomSheet() {
+        bottomSheetHelper.hideBottomSheet()
     }
 
     private fun setupFilterChips() {
@@ -127,6 +168,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             filterChipAdapter.refreshList(it)
         }
 
+        mapTypeBottomSheetViewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            state = Lifecycle.State.CREATED,
+            mapper = { it.mapType }
+        ) { mapType ->
+            googleMap?.mapType = mapType
+        }
+
         viewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
             state = Lifecycle.State.CREATED,
@@ -137,7 +186,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 when {
                     layerState.shouldClearMarkers -> {
                         Logger.d(TAG, "Clearing markers for layer: $layerTypeId")
-                        clearMarkersForLayer(layerTypeId)
+                        mapMarkerManager.clearMarkersForLayer(layerTypeId)
                         viewModel.resetClearMarkersFlag(layerTypeId)
                     }
 
@@ -146,14 +195,12 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                             TAG,
                             "Showing ${layerState.points.size} points for layer: $layerTypeId"
                         )
-                        showPointsForLayer(layerTypeId, layerState.points)
+                        mapMarkerManager.showPointsForLayer(layerTypeId, layerState.points)
                     }
 
                     !layerState.isEnabled -> {
                         Logger.d(TAG, "Layer $layerTypeId is disabled")
-                        if (layerMarkers[layerTypeId]?.isNotEmpty() == true) {
-                            clearMarkersForLayer(layerTypeId)
-                        }
+                        mapMarkerManager.clearMarkersForLayer(layerTypeId)
                     }
                 }
             }
@@ -164,62 +211,26 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 is MainEvent.SelectLocationEvent -> {
                     if (event.location.latitude != null && event.location.longitude != null) {
                         // Clear previous selected location marker
-                        selectedLocationMarker?.remove()
+                        selectedLocationMarker?.let { mapMarkerManager.removeMarker(it) }
                         selectedLocationMarker = null
 
                         val location = LatLng(event.location.latitude, event.location.longitude)
                         moveToLocation(location)
-                        selectedLocationMarker = addMarker(
+                        selectedLocationMarker = mapMarkerManager.addSingleMarker(
                             position = location,
                             title = event.location.description,
                         )
 
-                        viewModel.goToDetailLocationScreen()
+                        // Prepare data for the bottom sheet
+                        val bundle = Bundle().apply {
+                            putParcelable("latLng", location)
+                            putString("title", event.location.description)
+                        }
+                        // Show the DetailLocation bottom sheet
+                        bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
                     }
                 }
             }
-        }
-    }
-
-    private fun clearMarkersForLayer(layerTypeId: String) {
-        layerMarkers[layerTypeId]?.let { markers ->
-            if (markers.isNotEmpty()) {
-                Logger.d(TAG, "Removing ${markers.size} markers for layer: $layerTypeId")
-                markers.forEach { marker ->
-                    marker.remove()
-                }
-                markers.clear()
-            } else {
-                Logger.d(TAG, "No markers to clear for layer: $layerTypeId")
-            }
-        } ?: Logger.d(TAG, "No marker list found for layer: $layerTypeId")
-    }
-
-    private fun showPointsForLayer(layerTypeId: String, points: List<MapPointDomainEntity>) {
-        Logger.d(TAG, "Showing ${points.size} points for layer: $layerTypeId")
-
-        // Clear existing markers for this layer
-        clearMarkersForLayer(layerTypeId)
-
-        // Initialize marker list for this layer if not exists
-        if (layerMarkers[layerTypeId] == null) {
-            layerMarkers[layerTypeId] = mutableListOf()
-        }
-
-        // Add new markers
-        points.forEach { point ->
-            val latLng = LatLng(point.latitude, point.longitude)
-            val marker = addMarker(
-                position = latLng,
-                title = point.name ?: "",
-                snippet = "Type: ${point.type}",
-                icon = bitmapDescriptorFromVector(
-                    requireContext(),
-                    point.iconPoi,
-                ),
-                tag = point,
-            )
-            marker?.let { layerMarkers[layerTypeId]?.add(it) }
         }
     }
 
@@ -234,7 +245,15 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.rlSearchContainer.setOnSafeClickListener {
+            bottomSheetHelper.hideBottomSheet()
             viewModel.goToSearchScreen()
+        }
+
+        binding.btnLayerStack.setOnSafeClickListener {
+            viewModel.showMapTypeDialog(
+                googleMap?.mapType ?: GoogleMap.MAP_TYPE_NORMAL,
+                MAP_TYPE_KEY
+            )
         }
     }
 
@@ -298,15 +317,55 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     override fun onMapClicked(latLng: LatLng) {
         super.onMapClicked(latLng)
 
+        // Prevent adding marker if the click is on the visible bottom sheet
+        if (bottomSheetHelper.isBottomSheetShowing()) { //
+            val bottomSheetView = binding.persistentBottomSheetContainer //
+            val hitRect = android.graphics.Rect() //
+            bottomSheetView.getHitRect(hitRect) //
+
+            // Access the googleMap from BaseMapFragment
+            googleMap?.let { map -> //
+                val screenPoint = map.projection.toScreenLocation(latLng) //
+                val eventX = screenPoint.x //
+                val eventY = screenPoint.y //
+
+                // Check if the click occurred within the bounds of the bottom sheet
+                if (hitRect.contains(eventX, eventY)) { //
+                    Logger.d(TAG, "Map click ignored, occurred on bottom sheet.") //
+                    return //
+                }
+            } ?: run {
+                Logger.e(
+                    TAG,
+                    "GoogleMap instance is not initialized, cannot check click location against bottom sheet."
+                ) //
+                // Decide how to handle this. For now, it will proceed to add the marker if map is null.
+            }
+        }
+
         // Clear previous selected location marker
-        selectedLocationMarker?.remove()
+        selectedLocationMarker?.let { mapMarkerManager.removeMarker(it) }
         selectedLocationMarker = null
 
         // Create new selected location marker at clicked position
-        selectedLocationMarker = addMarker(position = latLng)
+        selectedLocationMarker = mapMarkerManager.addSingleMarker(position = latLng)
 
-        Logger.d(TAG, "Selected location marker created at: $latLng")
+        Logger.d(TAG, "Selected location marker created at: $latLng") //
 
-        viewModel.goToDetailLocationScreen()
+        // Prepare data for the DetailLocation bottom sheet
+        val bundle = Bundle().apply { //
+            putParcelable("latLng", latLng) //
+            putString("title", getString(R.string.title_pinned_locate)) //
+        }
+        // Show the DetailLocation bottom sheet
+        bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
+    }
+
+    override fun onMarkerClick(p0: Marker): Boolean {
+        TODO("Not yet implemented")
+    }
+
+    companion object {
+        const val MAP_TYPE_KEY = "MAP_TYPE_KEY"
     }
 }
