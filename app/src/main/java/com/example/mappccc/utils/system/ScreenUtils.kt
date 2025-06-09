@@ -53,4 +53,8 @@ object ScreenUtils {
             size.y
         }
     }
+
+    fun getScreenHeightWithoutStatusBarHeight(context: Context): Int {
+        return getScreenHeight(context) - getStatusBarHeight(context)
+    }
 }

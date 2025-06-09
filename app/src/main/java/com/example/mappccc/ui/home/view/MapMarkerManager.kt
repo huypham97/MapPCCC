@@ -1,6 +1,5 @@
 package com.example.mappccc.ui.home.view
 
-import android.R.attr.type
 import android.content.Context
 import android.location.Location
 import com.example.mappccc.R
@@ -149,7 +148,7 @@ class MapMarkerManager(
             val markerKey =
                 generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.name}")
 
-            val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
+            val markerOptions = MarkerOptions()
                 .position(latLng)
                 .title(point.name ?: "")
                 .snippet("Type: ${point.type}")

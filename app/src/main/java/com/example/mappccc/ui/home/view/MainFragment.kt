@@ -118,9 +118,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             }
         )
 
-        val screenHeight = ScreenUtils.getScreenHeight(requireContext())
-        val peekHeight = screenHeight / 2
-
         // Build BottomSheetController using BottomSheetBuilder
         bottomSheetController = BottomSheetBuilder.create()
             .setFragmentManager(childFragmentManager)
@@ -130,8 +127,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .setInitialState(BottomSheetBehavior.STATE_HIDDEN)
             .setHideable(true)
             .setFitToContents(true)
-            .setPeekHeight(peekHeight)
+            .setPeekHeight(BottomSheetBehavior.PEEK_HEIGHT_AUTO)
             .setSkipCollapsed(false)
+            .setMaxHeightPercentage(0.95f, requireContext())
             .setOnHiddenCallback {
                 mapMarkerManager.resetSelectedMarker()
                 // Clear selected location marker

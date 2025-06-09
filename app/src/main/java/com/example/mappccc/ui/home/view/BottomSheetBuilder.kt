@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.home.view
 
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -31,6 +32,7 @@ class BottomSheetBuilder private constructor() {
     private var initialState: Int = BottomSheetBehavior.STATE_HIDDEN
     private var peekHeight: Int = BottomSheetBehavior.PEEK_HEIGHT_AUTO
     private var skipCollapsed: Boolean = false
+    private var maxHeight: Int = -1
 
     companion object {
         /**
@@ -151,6 +153,17 @@ class BottomSheetBuilder private constructor() {
         return this
     }
 
+    fun setMaxHeight(height: Int): BottomSheetBuilder {
+        this.maxHeight = height
+        return this
+    }
+
+    fun setMaxHeightPercentage(percentage: Float, context: Context): BottomSheetBuilder {
+        val screenHeight = context.resources.displayMetrics.heightPixels
+        this.maxHeight = (screenHeight * percentage).toInt()
+        return this
+    }
+
     /**
      * Xây dựng và trả về BottomSheetController
      */
@@ -175,7 +188,8 @@ class BottomSheetBuilder private constructor() {
             isFitToContents = isFitToContents,
             initialState = initialState,
             peekHeight = peekHeight,
-            skipCollapsed = skipCollapsed
+            skipCollapsed = skipCollapsed,
+            maxHeight = maxHeight,
         )
     }
 }
@@ -197,7 +211,8 @@ class BottomSheetController internal constructor(
     private val isFitToContents: Boolean,
     private val initialState: Int,
     private val peekHeight: Int,
-    private val skipCollapsed: Boolean
+    private val skipCollapsed: Boolean,
+    private val maxHeight: Int = -1,
 ) {
 
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>
@@ -219,6 +234,9 @@ class BottomSheetController internal constructor(
         bottomSheetBehavior.isFitToContents = isFitToContents
         bottomSheetBehavior.peekHeight = peekHeight
         bottomSheetBehavior.skipCollapsed = skipCollapsed
+        if (maxHeight > 0) {
+            bottomSheetBehavior.maxHeight = maxHeight
+        }
 
         // Add callback để theo dõi các thay đổi trạng thái
         bottomSheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
@@ -374,5 +392,20 @@ class BottomSheetController internal constructor(
      */
     fun setHideable(hideable: Boolean) {
         bottomSheetBehavior.isHideable = hideable
+    }
+
+    fun setMaxHeight(height: Int) {
+        bottomSheetBehavior.maxHeight = height
+        Logger.d(TAG, "Updated max height: $height")
+    }
+
+    fun getMaxHeight(): Int {
+        return bottomSheetBehavior.maxHeight
+    }
+
+    fun setMaxHeightPercentage(percentage: Float, context: Context) {
+        val screenHeight = context.resources.displayMetrics.heightPixels
+        val newMaxHeight = (screenHeight * percentage).toInt()
+        setMaxHeight(newMaxHeight)
     }
 }

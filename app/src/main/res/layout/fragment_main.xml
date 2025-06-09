@@ -194,14 +194,12 @@
             android:id="@+id/persistent_bottom_sheet_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fitsSystemWindows="true"
             app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/bottom_sheet_content_fragment_container"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                tools:layout="@layout/bottom_sheet_dialog_fragment_detail_fire_point" />
+                android:layout_height="wrap_content" />
 
         </LinearLayout>
 
