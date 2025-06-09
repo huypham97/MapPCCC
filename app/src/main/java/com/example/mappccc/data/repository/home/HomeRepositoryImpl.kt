@@ -1,7 +1,9 @@
 package com.example.mappccc.data.repository.home
 
+import com.example.mappccc.data.model.dto.NearbyLocationsRequest
 import com.example.mappccc.data.network.service.HomeService
 import com.example.mappccc.domain.LayerFactory
+import com.example.mappccc.domain.entities.DestinationNearbyListDomainEntity
 import com.example.mappccc.domain.entities.GeoJsonDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import javax.inject.Inject
@@ -68,5 +70,9 @@ class HomeRepositoryImpl @Inject constructor(
 
     override suspend fun requestGeoJsonTypeFireExplosionHazardFacility(): GeoJsonDomainEntity {
         return homeService.requestGeoJsonTypeFireExplosionHazardFacility().toDomain()
+    }
+
+    override suspend fun getNearbyFireSupportLocations(request: NearbyLocationsRequest): DestinationNearbyListDomainEntity {
+        return homeService.getNearbyFireSupportLocations(request).toDomain()
     }
 }

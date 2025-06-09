@@ -4,6 +4,8 @@ import com.example.mappccc.data.repository.home.HomeRepository
 import com.example.mappccc.data.repository.home.HomeRepositoryImpl
 import com.example.mappccc.data.repository.search.SearchRepository
 import com.example.mappccc.data.repository.search.SearchRepositoryImpl
+import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCase
+import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCaseImpl
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCaseImpl
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
@@ -43,4 +45,9 @@ abstract class HomeModuleDI {
     abstract fun bindGetSearchLocationSuggestionsUseCase(
         getSearchLocationSuggestionsUseCaseImpl: GetSearchLocationSuggestionsUseCaseImpl
     ): GetSearchLocationSuggestionsUseCase
+
+    @Binds
+    abstract fun bindFetchNearbyFacilitiesUseCase(
+        fetchNearbyFacilitiesUseCaseImpl: FetchNearbyFacilitiesUseCaseImpl
+    ): FetchNearbyFacilitiesUseCase
 }

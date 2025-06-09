@@ -3,87 +3,96 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_white_round_top_corner"
         android:elevation="@dimen/et_dimen_8"
+        android:orientation="vertical"
         android:translationZ="@dimen/et_dimen_4">
 
+        <!-- Handle bar -->
         <ImageView
             android:id="@+id/iv_handle_bar"
             android:layout_width="53dp"
             android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="@dimen/et_dimen_8"
             android:scaleType="center"
-            android:src="@drawable/ic_line"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:src="@drawable/ic_line" />
 
-        <TextView
-            android:id="@+id/tv_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/et_dimen_16"
-            android:layout_marginTop="@dimen/et_dimen_16"
-            android:layout_marginEnd="@dimen/et_dimen_4"
-            android:fontFamily="@font/roboto_bold"
-            android:text="Nguồn lực xung quanh đám cháy"
-            android:textColor="@color/color_1d2939"
-            android:textSize="@dimen/et_text_size_20"
-            app:layout_constraintEnd_toStartOf="@+id/iv_close"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
-
-        <TextView
-            android:id="@+id/tv_coordinates_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/et_dimen_16"
-            android:layout_marginTop="@dimen/et_dimen_4"
-            android:fontFamily="@font/roboto_regular"
-            android:text="@string/title_position"
-            android:textColor="@color/black"
-            android:textSize="@dimen/et_text_size_14"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_title" />
-
-        <TextView
-            android:id="@+id/tv_coordinates_data"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/et_dimen_8"
-            android:layout_marginTop="@dimen/et_dimen_4"
-            android:layout_marginEnd="@dimen/et_dimen_4"
-            android:fontFamily="@font/roboto_regular"
-            android:textColor="@color/color_475467"
-            android:textSize="@dimen/et_text_size_14"
-            app:layout_constraintEnd_toStartOf="@+id/iv_close"
-            app:layout_constraintStart_toEndOf="@id/tv_coordinates_title"
-            app:layout_constraintTop_toBottomOf="@id/tv_title"
-            tools:text="20.947280, 106.319292" />
-
-        <ImageView
-            android:id="@+id/iv_close"
-            android:layout_width="wrap_content"
+        <!-- Header section with title and close button -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/et_dimen_16"
-            android:layout_marginEnd="@dimen/et_dimen_24"
-            android:background="?attr/actionBarItemBackground"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_close_gray"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_16"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/roboto_bold"
+                    android:text="@string/text_resource"
+                    android:textColor="@color/color_1d2939"
+                    android:textSize="@dimen/et_text_size_20" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/et_dimen_4"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_coordinates_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/roboto_regular"
+                        android:text="@string/title_position"
+                        android:textColor="@color/black"
+                        android:textSize="@dimen/et_text_size_14" />
+
+                    <TextView
+                        android:id="@+id/tv_coordinates_data"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/et_dimen_8"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/roboto_regular"
+                        android:textColor="@color/color_475467"
+                        android:textSize="@dimen/et_text_size_14"
+                        tools:text="20.947280, 106.319292" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/iv_close"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/et_dimen_24"
+                android:background="?attr/actionBarItemBackground"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close_gray" />
+
+        </LinearLayout>
+
+        <!-- Tab Layout -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tab_layout"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/et_dimen_16"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_coordinates_title"
             app:tabGravity="fill"
             app:tabIndicatorColor="@color/color_0045db"
             app:tabIndicatorHeight="@dimen/et_dimen_1"
@@ -132,29 +141,45 @@
                 android:text="@string/text_vehicle" />
         </com.google.android.material.tabs.TabLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_hydrant_list"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
+        <!-- Content area with RecyclerView and Loading -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_marginTop="@dimen/et_dimen_16"
-            android:nestedScrollingEnabled="false"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tab_layout"
-            tools:itemCount="6"
-            tools:listitem="@layout/item_nearby" />
+            android:layout_weight="1">
 
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_facility_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:itemCount="5"
+                tools:listitem="@layout/item_facility" />
+
+            <FrameLayout
+                android:id="@+id/fl_loading"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/pb_loading"
+                    android:layout_width="@dimen/et_dimen_48"
+                    android:layout_height="@dimen/et_dimen_48"
+                    android:layout_gravity="center" />
+
+            </FrameLayout>
+
+        </FrameLayout>
+
+        <!-- Bottom buttons -->
         <LinearLayout
             android:id="@+id/ll_container_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:paddingTop="@dimen/et_dimen_8"
-            android:paddingBottom="@dimen/et_dimen_12"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/rv_hydrant_list">
+            android:paddingBottom="@dimen/et_dimen_12">
 
             <LinearLayout
                 android:id="@+id/btn_directions"
@@ -180,8 +205,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/et_dimen_8"
-                    android:fontFamily="@font/roboto_medium"
-                    android:text="Chỉ đường"
+                    android:fontFamily="@font/roboto_regular"
+                    android:text="@string/text_sign"
                     android:textColor="@android:color/white"
                     android:textSize="@dimen/et_text_size_16" />
             </LinearLayout>
@@ -210,14 +235,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/et_dimen_8"
-                    android:fontFamily="@font/roboto_medium"
-                    android:text="Đã dập tắt"
+                    android:fontFamily="@font/roboto_regular"
+                    android:text="@string/text_extinguished"
                     android:textColor="@android:color/white"
                     android:textSize="@dimen/et_text_size_16" />
             </LinearLayout>
-
         </LinearLayout>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
+    </LinearLayout>
 </layout>

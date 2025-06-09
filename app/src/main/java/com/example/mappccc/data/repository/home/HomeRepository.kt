@@ -1,5 +1,7 @@
 package com.example.mappccc.data.repository.home
 
+import com.example.mappccc.data.model.dto.NearbyLocationsRequest
+import com.example.mappccc.domain.entities.DestinationNearbyListDomainEntity
 import com.example.mappccc.domain.entities.GeoJsonDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 
@@ -34,4 +36,6 @@ interface HomeRepository {
     suspend fun requestGeoJsonTypeHighRiskResidentialArea(): GeoJsonDomainEntity
 
     suspend fun requestGeoJsonTypeFireExplosionHazardFacility(): GeoJsonDomainEntity
+
+    suspend fun getNearbyFireSupportLocations(request: NearbyLocationsRequest): DestinationNearbyListDomainEntity
 }

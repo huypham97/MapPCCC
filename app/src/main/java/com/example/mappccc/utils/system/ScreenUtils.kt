@@ -2,9 +2,12 @@ package com.example.mappccc.utils.system
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Point
+import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.view.Window
+import android.view.WindowManager
 
 object ScreenUtils {
 
@@ -37,5 +40,17 @@ object ScreenUtils {
                 true
             )
         ) TypedValue.complexToDimensionPixelSize(tv.data, context.resources.displayMetrics) else 0
+    }
+
+    fun getScreenHeight(context: Context): Int {
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowManager.currentWindowMetrics.bounds.height()
+        } else {
+            val display = windowManager.defaultDisplay
+            val size = Point()
+            display.getSize(size)
+            size.y
+        }
     }
 }

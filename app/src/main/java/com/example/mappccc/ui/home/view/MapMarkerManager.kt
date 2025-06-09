@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.home.view
 
+import android.R.attr.type
 import android.content.Context
 import android.location.Location
 import com.example.mappccc.R
@@ -13,23 +14,23 @@ import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
 
 /**
  * Manages markers on Google Map, especially those related to data layers.
  * This class is responsible for adding, removing, and updating markers on the map without MainFragment needing to know the details.
  *
- * @param googleMap The instance of GoogleMap.
  * @param context The application context, needed to load marker icons.
  */
 class MapMarkerManager(
-    private val googleMap: GoogleMap,
     private val context: Context
 ) {
     // Single source of truth for ALL markers - organized by type and ID
     private val allMarkers = mutableMapOf<String, MarkerInfo>()
 
     // Quick access maps for efficient lookups
-    private val layerMarkers = mutableMapOf<String, MutableSet<String>>() // layerId -> set of marker keys
+    private val layerMarkers =
+        mutableMapOf<String, MutableSet<String>>() // layerId -> set of marker keys
     private var selectedLayerMarkerId: String? = null
     private var selectedLocationMarkerId: String? = null
     private var firePointMarkerId: String? = null
@@ -61,14 +62,17 @@ class MapMarkerManager(
                     allMarkers[it]?.type == type
                 }?.toSet() ?: emptySet()
             }
+
             type != null -> {
                 // Clear all markers of specific type
                 allMarkers.filterValues { it.type == type }.keys
             }
+
             layerId != null -> {
                 // Clear all markers of specific layer
                 layerMarkers[layerId] ?: emptySet()
             }
+
             else -> {
                 // Clear all markers
                 allMarkers.keys.toSet()
@@ -98,9 +102,11 @@ class MapMarkerManager(
                         layerMarkers[layerId]?.remove(key)
                     }
                 }
+
                 MarkerType.SELECTED_LOCATION -> {
                     if (selectedLocationMarkerId == key) selectedLocationMarkerId = null
                 }
+
                 MarkerType.FIRE_POINT -> {
                     if (firePointMarkerId == key) firePointMarkerId = null
                 }
@@ -122,7 +128,11 @@ class MapMarkerManager(
     /**
      * Shows points for a specific layer
      */
-    fun showPointsForLayer(layerTypeId: String, points: List<MapPointDomainEntity>) {
+    fun showPointsForLayer(
+        googleMap: GoogleMap?,
+        layerTypeId: String,
+        points: List<MapPointDomainEntity>,
+    ) {
         Logger.d(TAG, "Showing ${points.size} points for layer: $layerTypeId")
 
         // Clear existing markers for this layer
@@ -136,7 +146,8 @@ class MapMarkerManager(
             val latLng = LatLng(point.latitude, point.longitude)
             val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
 
-            val markerKey = generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.name}")
+            val markerKey =
+                generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.name}")
 
             val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
                 .position(latLng)
@@ -144,7 +155,7 @@ class MapMarkerManager(
                 .snippet("Type: ${point.type}")
                 .icon(originalIcon)
 
-            googleMap.addMarker(markerOptions)?.let { marker ->
+            googleMap?.addMarker(markerOptions)?.let { marker ->
                 marker.tag = markerKey // Use key as tag for quick lookup
 
                 val markerInfo = MarkerInfo(
@@ -171,17 +182,20 @@ class MapMarkerManager(
         snippet: String? = null,
         icon: BitmapDescriptor? = null,
         mapPoint: MapPointDomainEntity? = null,
-        layerId: String? = null
+        layerId: String? = null,
+        googleMap: GoogleMap?,
     ): String? {
         // Check constraints
         when (type) {
             MarkerType.FIRE_POINT -> {
                 if (hasFirePointMarker()) return null // Only one fire point allowed
             }
+
             MarkerType.SELECTED_LOCATION -> {
                 // Remove existing selected location marker
                 selectedLocationMarkerId?.let { removeMarkerByKey(it) }
             }
+
             MarkerType.LAYER_POINT -> {
                 // Layer markers should use showPointsForLayer method
             }
@@ -189,14 +203,14 @@ class MapMarkerManager(
 
         val markerKey = generateMarkerKey(type, layerId ?: "")
 
-        val markerOptions = com.google.android.gms.maps.model.MarkerOptions()
+        val markerOptions = MarkerOptions()
             .position(position)
 
         title?.let { markerOptions.title(it) }
         snippet?.let { markerOptions.snippet(it) }
         icon?.let { markerOptions.icon(it) }
 
-        return googleMap.addMarker(markerOptions)?.let { marker ->
+        return googleMap?.addMarker(markerOptions)?.let { marker ->
             marker.tag = markerKey
 
             val markerInfo = MarkerInfo(
@@ -225,26 +239,6 @@ class MapMarkerManager(
     }
 
     /**
-     * Legacy method - adds single marker (defaults to selected location)
-     */
-    fun addSingleMarker(
-        position: LatLng,
-        title: String? = null,
-        snippet: String? = null,
-        icon: BitmapDescriptor? = null,
-        tag: Any? = null,
-    ): Marker? {
-        val markerKey = addMarker(
-            type = MarkerType.SELECTED_LOCATION,
-            position = position,
-            title = title,
-            snippet = snippet,
-            icon = icon
-        )
-        return markerKey?.let { allMarkers[it]?.marker }
-    }
-
-    /**
      * Legacy method - removes specific marker
      */
     fun removeMarker(marker: Marker?) {
@@ -259,7 +253,8 @@ class MapMarkerManager(
      */
     fun handleMarkerClick(
         marker: Marker,
-        onLayerMarkerClicked: (MapPointDomainEntity) -> Unit
+        onLayerMarkerClicked: (MapPointDomainEntity) -> Unit,
+        onFirePointMarkerClicked: (LatLng) -> Unit,
     ): Boolean {
         val markerKey = marker.tag as? String ?: return false
         val markerInfo = allMarkers[markerKey] ?: return false
@@ -279,6 +274,20 @@ class MapMarkerManager(
                 }
                 true
             }
+
+            MarkerType.FIRE_POINT -> {
+                // Reset previously selected marker
+                resetSelectedMarker()
+                onSelectedLocationMarkerShouldBeCleared?.invoke()
+
+                // Get fire point information
+                val position = marker.position
+
+                Logger.d(TAG, "Fire point marker clicked at: $position")
+                onFirePointMarkerClicked(position)
+                true
+            }
+
             else -> false
         }
     }
@@ -296,7 +305,7 @@ class MapMarkerManager(
     /**
      * Fire point specific methods
      */
-    fun addFirePointMarker(position: LatLng): Boolean {
+    fun addFirePointMarker(position: LatLng, googleMap: GoogleMap?): Boolean {
         val fireIcon = bitmapDescriptorFromVector(context, R.drawable.ic_fire_point)
 
         return addMarker(
@@ -304,7 +313,8 @@ class MapMarkerManager(
             position = position,
             title = "Điểm cháy",
             snippet = "Cần được dập tắt",
-            icon = fireIcon
+            icon = fireIcon,
+            googleMap = googleMap,
         ) != null
     }
 

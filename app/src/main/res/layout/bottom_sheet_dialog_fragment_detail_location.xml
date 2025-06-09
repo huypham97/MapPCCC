@@ -127,12 +127,12 @@
                     android:layout_height="@dimen/et_dimen_24"
                     android:layout_marginEnd="@dimen/et_dimen_8"
                     android:scaleType="centerInside"
-                    android:src="@drawable/ic_arrow_sign" />
+                    android:src="@drawable/ic_flame" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/inter_18pt_medium"
+                    android:fontFamily="@font/roboto_regular"
                     android:text="@string/text_fire_mark"
                     android:textAllCaps="false"
                     android:textColor="@color/white"

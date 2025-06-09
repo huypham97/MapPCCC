@@ -27,6 +27,7 @@
             android:layout_marginVertical="@dimen/et_dimen_16"
             android:layout_marginStart="@dimen/et_dimen_12"
             android:layout_marginEnd="@dimen/et_dimen_4"
+            android:gravity="center_vertical"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/tv_distance"
@@ -43,13 +44,14 @@
                 tools:text="Xe 0112" />
 
             <TextView
-                android:id="@+id/tv_type"
+                android:id="@+id/tv_note"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/et_dimen_4"
                 android:fontFamily="@font/roboto_regular"
                 android:textColor="@color/color_667085"
                 android:textSize="@dimen/et_text_size_12"
+                android:visibility="gone"
                 tools:text="97-99 Láng Hạ, Đống Đa, Hà Nội" />
 
         </LinearLayout>

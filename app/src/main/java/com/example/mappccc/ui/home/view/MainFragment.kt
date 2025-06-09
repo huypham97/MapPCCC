@@ -17,6 +17,7 @@ import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
+import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
 import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
@@ -31,6 +32,7 @@ import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -61,7 +63,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
     }
 
-    private lateinit var bottomSheetHelper: BottomSheetHelper
+    private lateinit var bottomSheetController: BottomSheetController
 
     private lateinit var mapMarkerManager: MapMarkerManager
 
@@ -69,9 +71,12 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     override fun getLifeCycleOwner(): LifecycleOwner = this
 
-    override fun onMapReadyAndPermissionsGranted(googleMap: GoogleMap) {
-        mapMarkerManager = MapMarkerManager(googleMap, requireContext())
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mapMarkerManager = MapMarkerManager(requireContext())
+    }
 
+    override fun onMapReadyAndPermissionsGranted(googleMap: GoogleMap) {
         mapMarkerManager.setOnSelectedLocationMarkerShouldBeClearedCallback {
             // Clear selected location marker when layer marker is selected
             mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
@@ -97,11 +102,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         setupFilterChips()
         viewModel.loadFilterList()
-        setupBottomSheetHelper()
+        setupBottomSheetController()
     }
 
-    private fun setupBottomSheetHelper() {
-        // Define a map factory so BottomSheetHelper doesn't depend on a specific class.
+    private fun setupBottomSheetController() {
         val fragmentFactoryMap = mapOf(
             BottomSheetType.DETAIL_LOCATION to { bundle: Bundle? ->
                 DetailLocationBottomSheetFragment().apply { arguments = bundle }
@@ -109,27 +113,53 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             BottomSheetType.DETAIL_FILTER_MARKER to { bundle: Bundle? ->
                 DetailFilterMarkerBottomSheetFragment().apply { arguments = bundle }
             },
+            BottomSheetType.DETAIL_FIRE_POINT to { bundle: Bundle? ->
+                DetailFirePointBottomSheetFragment().apply { arguments = bundle }
+            }
         )
-        bottomSheetHelper = BottomSheetHelper(
-            fragmentManager = childFragmentManager,
-            bottomSheetContainer = binding.persistentBottomSheetContainer,
-            bottomSheetContentContainerId = binding.bottomSheetContentFragmentContainer.id,
-            fragmentFactoryMap = fragmentFactoryMap,
-            onBottomSheetHidden = {
+
+        val screenHeight = ScreenUtils.getScreenHeight(requireContext())
+        val peekHeight = screenHeight / 2
+
+        // Build BottomSheetController using BottomSheetBuilder
+        bottomSheetController = BottomSheetBuilder.create()
+            .setFragmentManager(childFragmentManager)
+            .setBottomSheetContainer(binding.persistentBottomSheetContainer)
+            .setContentContainerId(binding.bottomSheetContentFragmentContainer.id)
+            .setFragmentFactory(fragmentFactoryMap)
+            .setInitialState(BottomSheetBehavior.STATE_HIDDEN)
+            .setHideable(true)
+            .setFitToContents(true)
+            .setPeekHeight(peekHeight)
+            .setSkipCollapsed(false)
+            .setOnHiddenCallback {
                 mapMarkerManager.resetSelectedMarker()
                 // Clear selected location marker
                 mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
                 // Rebind the router manager.
                 bindRouterManager()
+                Logger.d(TAG, "Bottom sheet hidden")
             }
-        )
+            .setOnShownCallback {
+                Logger.d(TAG, "Bottom sheet shown")
+            }
+            .setOnCollapsedCallback {
+                Logger.d(TAG, "Bottom sheet collapsed")
+            }
+            .setOnExpandedCallback {
+                Logger.d(TAG, "Bottom sheet expanded")
+            }
+            .setOnSlideCallback { slideOffset ->
+                Logger.d(TAG, "Bottom sheet slide offset: $slideOffset")
+            }
+            .build()
     }
 
     /**
-     * Hides the Bottom Sheet via BottomSheetHelper.
+     * Hides the Bottom Sheet via BottomSheetController.
      */
     fun hideBottomSheet() {
-        bottomSheetHelper.hideBottomSheet()
+        bottomSheetController.hide()
     }
 
     private fun setupFilterChips() {
@@ -196,7 +226,11 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                             TAG,
                             "Showing ${layerState.points.size} points for layer: $layerTypeId"
                         )
-                        mapMarkerManager.showPointsForLayer(layerTypeId, layerState.points)
+                        mapMarkerManager.showPointsForLayer(
+                            layerTypeId = layerTypeId,
+                            points = layerState.points,
+                            googleMap = googleMap,
+                        )
                     }
 
                     !layerState.isEnabled -> {
@@ -218,7 +252,8 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                         mapMarkerManager.addMarker(
                             type = MarkerType.SELECTED_LOCATION,
                             position = location,
-                            title = event.location.description
+                            title = event.location.description,
+                            googleMap = googleMap,
                         )
 
                         // Show bottom sheet
@@ -226,7 +261,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                             putParcelable("latLng", location)
                             putString("title", event.location.description)
                         }
-                        bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
+                        bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
                     }
                 }
             }
@@ -244,7 +279,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.rlSearchContainer.setOnSafeClickListener {
-            bottomSheetHelper.hideBottomSheet()
+            bottomSheetController.hide()
             viewModel.goToSearchScreen()
         }
 
@@ -266,7 +301,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     override fun addFirePointMarker(position: LatLng): Boolean {
         return if (::mapMarkerManager.isInitialized) {
-            mapMarkerManager.addFirePointMarker(position)
+            mapMarkerManager.addFirePointMarker(position, googleMap)
         } else {
             false
         }
@@ -330,15 +365,32 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     }
 
     override fun onMarkerClicked(marker: Marker): Boolean {
-        val handled = mapMarkerManager.handleMarkerClick(marker) { mapPoint ->
-            showDetailFilterMarkerBottomSheet(mapPoint)
-        }
+        val handled = mapMarkerManager.handleMarkerClick(
+            marker = marker,
+            onLayerMarkerClicked = {
+                showDetailFilterMarkerBottomSheet(it)
+            },
+            onFirePointMarkerClicked = {
+                showFirePointDetailBottomSheet(it)
+            },
+        )
         return handled
+    }
+
+    private fun showFirePointDetailBottomSheet(latLng: LatLng) {
+        // Hide any existing bottom sheet first
+        bottomSheetController.hide()
+
+        val bundle = Bundle().apply {
+            putParcelable(DetailFirePointBottomSheetFragment.DETAIL_FIRE_POINT_KEY, latLng)
+        }
+
+        bottomSheetController.show(BottomSheetType.DETAIL_FIRE_POINT, bundle)
     }
 
     private fun showDetailFilterMarkerBottomSheet(mapPoint: MapPointDomainEntity) {
         // Hide any existing bottom sheet first
-        bottomSheetHelper.hideBottomSheet()
+        bottomSheetController.hide()
 
         // Prepare data for the DetailFilterMarker bottom sheet
         val bundle = Bundle().apply {
@@ -346,14 +398,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         // Show the DetailFilterMarker bottom sheet
-        bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_FILTER_MARKER, bundle)
+        bottomSheetController.show(BottomSheetType.DETAIL_FILTER_MARKER, bundle)
     }
 
     override fun onMapClicked(latLng: LatLng) {
         super.onMapClicked(latLng)
 
         // Prevent adding marker if the click is on the visible bottom sheet
-        if (bottomSheetHelper.isBottomSheetShowing()) {
+        if (bottomSheetController.isShowing()) {
             val bottomSheetView = binding.persistentBottomSheetContainer
             val hitRect = android.graphics.Rect()
             bottomSheetView.getHitRect(hitRect)
@@ -384,6 +436,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         mapMarkerManager.addMarker(
             type = MarkerType.SELECTED_LOCATION,
             position = latLng,
+            googleMap = googleMap,
         )
 
         Logger.d(TAG, "Selected location marker created at: $latLng")
@@ -393,7 +446,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             putParcelable("latLng", latLng)
             putString("title", getString(R.string.title_pinned_locate))
         }
-        bottomSheetHelper.showBottomSheet(BottomSheetType.DETAIL_LOCATION, bundle)
+        bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
     }
 
     companion object {

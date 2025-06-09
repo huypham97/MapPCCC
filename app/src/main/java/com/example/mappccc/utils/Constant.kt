@@ -20,3 +20,13 @@ object Constant {
     const val SPECIALIZED_FIREFIGHTING_TEAM_TYPE = "specialized_firefighting_team"
     const val MEDICAL_FACILITY_TYPE = "medical_facility"
 }
+
+object FacilityType {
+    const val POLICE = 1
+    const val ELECTRICITY = 2
+    const val MEDICAL = 3
+    const val WATER = 4
+    const val FIRE_HYDRANT = 5
+    const val FIREFIGHTING_TEAM = 6
+    const val RESCUE_EQUIPMENT = 7
+}
