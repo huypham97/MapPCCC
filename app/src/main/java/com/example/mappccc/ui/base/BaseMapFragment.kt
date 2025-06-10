@@ -245,8 +245,6 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
             isTiltGesturesEnabled = this@BaseMapFragment.isTiltGesturesEnabled
             isRotateGesturesEnabled = this@BaseMapFragment.isRotateGesturesEnabled
         }
-//        map.setMinZoomPreference(MIN_ZOOM_PREFERENCE) // Min zoom
-//        map.setMaxZoomPreference(MAX_ZOOM_PREFERENCE) // Max zoom
     }
 
     protected open fun setupMapEventListeners(map: GoogleMap) {
@@ -465,6 +463,7 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
                 } else {
                     // Add fire point marker
                     if (addFirePointMarker(currentLatLng)) {
+                        moveToLocation(currentLatLng)
                         getRouterManager()?.showSuccessNotification(getString(R.string.notify_marked_burning_point))
                     } else {
                         getRouterManager()?.showWarningNotification(getString(R.string.notify_cannot_add_more))

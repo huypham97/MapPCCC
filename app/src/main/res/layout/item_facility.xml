@@ -6,7 +6,8 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white">
+        android:background="@color/white"
+        android:minHeight="@dimen/et_dimen_60">
 
         <ImageView
             android:id="@+id/iv_search_icon"
@@ -25,8 +26,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginVertical="@dimen/et_dimen_16"
-            android:layout_marginStart="@dimen/et_dimen_12"
-            android:layout_marginEnd="@dimen/et_dimen_4"
+            android:layout_marginHorizontal="@dimen/et_dimen_12"
             android:gravity="center_vertical"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"

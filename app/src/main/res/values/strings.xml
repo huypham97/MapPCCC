@@ -11,6 +11,7 @@
     <string name="title_permission_denied">App permission denied</string>
     <string name="title_default_marker">Địa điểm đã ghim</string>
     <string name="title_position">Vị trí:</string>
+    <string name="title_mark_fire">Đánh dấu đám cháy</string>
 
     <string name="cd_search_icon">search icon</string>
     <string name="cd_mic_icon">mic icon</string>
@@ -44,4 +45,8 @@
     <string name="notify_cannot_add_more">Không thể thêm điểm cháy</string>
     <string name="text_resource">Nguồn lực</string>
     <string name="text_extinguished">Đã dập tắt</string>
+    <string name="text_yes">Có</string>
+    <string name="text_no">Không</string>
+
+    <string name="message_mark_string">Bạn có muốn đánh dấu đây là đám cháy?</string>
 </resources>

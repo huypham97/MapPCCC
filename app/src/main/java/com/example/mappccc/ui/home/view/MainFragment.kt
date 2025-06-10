@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
-import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,6 +15,8 @@ import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
+import com.example.mappccc.ui.base.showSuccessNotification
+import com.example.mappccc.ui.base.showWarningNotification
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
@@ -38,7 +39,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
-    private val viewModel: MainViewModel by viewModels()
+    private val viewModel: MainViewModel by activityViewModels()
 
     private val mapTypeBottomSheetViewModel: MapTypeBottomSheetViewModel by activityViewModels()
 
@@ -262,6 +263,45 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                         bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
                     }
                 }
+
+                MainEvent.AddFirePointAtCurrentLocationEvent -> {
+                    addFirePointAtCurrentLocation()
+                }
+
+                MainEvent.ToggleFireHydrantEvent -> {
+                    val fireHydrantState = viewModel.uiState.value.filterChips.find {
+                        it is LayerTypeDomainEntity.FireHydrant
+                    }
+                    if (fireHydrantState != null) {
+                        val position = viewModel.uiState.value.filterChips.indexOf(fireHydrantState)
+                        handleFilterChipClick(fireHydrantState, position)
+                    }
+                }
+
+                is MainEvent.AddFirePointAtSelectedLocationEvent -> {
+                    addFirePointAtSelectedLocation(event.latLng)
+                }
+
+                is MainEvent.DirectToCurrentLocationEvent -> {
+
+                }
+            }
+        }
+    }
+
+    private fun addFirePointAtSelectedLocation(lng: LatLng?) {
+        if (lng == null) {
+            Logger.e(TAG, "LatLng is null")
+            return
+        }
+        if (hasFirePointMarker()) {
+            getRouterManager()?.showWarningNotification(getString(R.string.notify_remove_old_fire_point))
+        } else {
+            if (addFirePointMarker(lng)) {
+                getRouterManager()?.showSuccessNotification(getString(R.string.notify_marked_burning_point))
+                hideBottomSheet()
+            } else {
+                getRouterManager()?.showWarningNotification(getString(R.string.notify_cannot_add_more))
             }
         }
     }
@@ -289,7 +329,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.btnMarkFirePlace.setOnSafeClickListener {
-            addFirePointAtCurrentLocation()
+            viewModel.handleClickMarkFirePlace(hasFirePointMarker())
         }
     }
 

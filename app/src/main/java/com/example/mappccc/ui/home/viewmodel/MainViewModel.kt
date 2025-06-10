@@ -15,6 +15,7 @@ import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.getParcelableCompat
+import com.google.android.gms.maps.model.LatLng
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,6 +35,14 @@ data class MainViewState(
 
 sealed class MainEvent {
     data class SelectLocationEvent(val location: LocationSuggestionDomainEntity) : MainEvent()
+
+    object AddFirePointAtCurrentLocationEvent : MainEvent()
+
+    object ToggleFireHydrantEvent : MainEvent()
+
+    data class DirectToCurrentLocationEvent(val latLng: LatLng?) : MainEvent()
+
+    data class AddFirePointAtSelectedLocationEvent(val latLng: LatLng?) : MainEvent()
 }
 
 @HiltViewModel
@@ -180,5 +189,25 @@ class MainViewModel @Inject constructor(
 
     fun showMapTypeDialog(mapType: Int, key: String) {
         mainRouter.showMapTypeDialog(mapType, key)
+    }
+
+    fun handleClickMarkFirePlace(hasFirePointMarker: Boolean) {
+        if (hasFirePointMarker) {
+            mainRouter.showWarningNotification()
+        } else {
+            mainRouter.showMarkFirePlaceDialog(
+                onPositiveClick = {
+                    emitEvent(MainEvent.AddFirePointAtCurrentLocationEvent)
+                    val fireHydrantType =
+                        _uiState.value.filterChips.find { it is LayerTypeDomainEntity.FireHydrant }
+                    if (fireHydrantType != null && !isLayerEnabled(fireHydrantType)) {
+                        emitEvent(MainEvent.ToggleFireHydrantEvent)
+                    }
+                },
+                onNegativeClick = {
+                    // do nothing
+                },
+            )
+        }
     }
 }

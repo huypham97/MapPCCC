@@ -33,7 +33,7 @@ abstract class BaseViewModel<S, E> : ViewModel(), Observable, Serializable {
         _uiState.value = _uiState.value.block()
     }
 
-    protected fun emitEvent(event: E) {
+    fun emitEvent(event: E) {
         _uiEvent.tryEmit(Event(event))
     }
 

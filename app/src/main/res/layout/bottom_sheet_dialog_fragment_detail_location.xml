@@ -110,7 +110,7 @@
                     android:text="@string/text_sign"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/et_text_size_16" />
+                    android:textSize="@dimen/et_text_size_14" />
 
             </LinearLayout>
 
@@ -136,7 +136,7 @@
                     android:text="@string/text_fire_mark"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="@dimen/et_text_size_16" />
+                    android:textSize="@dimen/et_text_size_14" />
 
             </LinearLayout>
 
