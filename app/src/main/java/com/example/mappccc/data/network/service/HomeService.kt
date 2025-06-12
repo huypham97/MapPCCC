@@ -2,8 +2,10 @@ package com.example.mappccc.data.network.service
 
 import com.example.mappccc.data.model.dto.DestinationNearbyListDto
 import com.example.mappccc.data.model.dto.GeoJsonDto
-import com.example.mappccc.data.model.dto.NearbyLocationsRequest
+import com.example.mappccc.data.model.dto.RouteResponseDto
 import com.example.mappccc.data.model.dto.SearchLocationDto
+import com.example.mappccc.data.model.request.DirectionsRequest
+import com.example.mappccc.data.model.request.NearbyLocationsRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -28,6 +30,7 @@ interface HomeService {
         const val GET_FIRE_EXPLOSION_HAZARD_FACILITY = "/UnsafeFireUnit/geojson/2"
         const val GET_SEARCH_LOCATION = "/location/search"
         const val POST_NEARBY_LOCATIONS = "/NearbyFacilities/search"
+        const val POST_DIRECTION = "/direction"
     }
 
     @GET(GET_FIRE_HYDRANT)
@@ -79,4 +82,7 @@ interface HomeService {
     suspend fun getNearbyFireSupportLocations(
         @Body requestBody: NearbyLocationsRequest,
     ): DestinationNearbyListDto
+
+    @POST(POST_DIRECTION)
+    suspend fun requestDirections(@Body requestBody: DirectionsRequest): RouteResponseDto
 }

@@ -1,7 +1,5 @@
 package com.example.mappccc.ui.base
 
-import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.MotionEvent
@@ -97,7 +95,12 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         if (event.action === MotionEvent.ACTION_DOWN) {
             val v = currentFocus
             if (v is EditText) {
-                if (!keyboardHideExclusionManager.shouldSkipHideKeyboard(v, event.rawX, event.rawY)) {
+                if (!keyboardHideExclusionManager.shouldSkipHideKeyboard(
+                        v,
+                        event.rawX,
+                        event.rawY,
+                    )
+                ) {
                     v.clearFocus()
                     val imm: InputMethodManager =
                         getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager

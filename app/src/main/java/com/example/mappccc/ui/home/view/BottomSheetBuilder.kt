@@ -25,8 +25,8 @@ class BottomSheetBuilder private constructor() {
     private var onBottomSheetHidden: (() -> Unit)? = null
     private var onBottomSheetShown: (() -> Unit)? = null
     private var onBottomSheetCollapsed: (() -> Unit)? = null
-    private var onBottomSheetExpanded: (() -> Unit)? = null
-    private var onBottomSheetSlide: ((Float) -> Unit)? = null
+    private var onBottomSheetExpanded: ((View, BottomSheetType?) -> Unit)? = null
+    private var onBottomSheetSlide: ((View, Float, BottomSheetType?) -> Unit)? = null
     private var isHideable: Boolean = true
     private var isFitToContents: Boolean = true
     private var initialState: Int = BottomSheetBehavior.STATE_HIDDEN
@@ -100,7 +100,7 @@ class BottomSheetBuilder private constructor() {
     /**
      * Thiết lập callback khi Bottom Sheet được mở rộng
      */
-    fun setOnExpandedCallback(callback: () -> Unit): BottomSheetBuilder {
+    fun setOnExpandedCallback(callback: (View, BottomSheetType?) -> Unit): BottomSheetBuilder {
         this.onBottomSheetExpanded = callback
         return this
     }
@@ -108,7 +108,7 @@ class BottomSheetBuilder private constructor() {
     /**
      * Thiết lập callback khi Bottom Sheet được kéo
      */
-    fun setOnSlideCallback(callback: (Float) -> Unit): BottomSheetBuilder {
+    fun setOnSlideCallback(callback: (View, Float, BottomSheetType?) -> Unit): BottomSheetBuilder {
         this.onBottomSheetSlide = callback
         return this
     }
@@ -205,8 +205,8 @@ class BottomSheetController internal constructor(
     private val onBottomSheetHidden: (() -> Unit)?,
     private val onBottomSheetShown: (() -> Unit)?,
     private val onBottomSheetCollapsed: (() -> Unit)?,
-    private val onBottomSheetExpanded: (() -> Unit)?,
-    private val onBottomSheetSlide: ((Float) -> Unit)?,
+    private val onBottomSheetExpanded: ((View, BottomSheetType?) -> Unit)?,
+    private val onBottomSheetSlide: ((View, Float, BottomSheetType?) -> Unit)?,
     private val isHideable: Boolean,
     private val isFitToContents: Boolean,
     private val initialState: Int,
@@ -217,6 +217,7 @@ class BottomSheetController internal constructor(
 
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<LinearLayout>
     private var currentBottomSheetFragment: BaseFragment<*>? = null
+    private var currentBottomSheetType: BottomSheetType? = null
 
     init {
         setupBottomSheet()
@@ -251,7 +252,7 @@ class BottomSheetController internal constructor(
                         Logger.d(TAG, "Bottom sheet collapsed")
                     }
                     BottomSheetBehavior.STATE_EXPANDED -> {
-                        onBottomSheetExpanded?.invoke()
+                        onBottomSheetExpanded?.invoke(bottomSheet, currentBottomSheetType)
                         Logger.d(TAG, "Bottom sheet expanded")
                     }
                     BottomSheetBehavior.STATE_DRAGGING -> {
@@ -267,8 +268,7 @@ class BottomSheetController internal constructor(
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) {
-                onBottomSheetSlide?.invoke(slideOffset)
-                Log.d(TAG, "onSlide: $slideOffset")
+                onBottomSheetSlide?.invoke(bottomSheet, slideOffset, currentBottomSheetType)
             }
         })
     }
@@ -284,6 +284,7 @@ class BottomSheetController internal constructor(
             Logger.d(TAG, "Removed bottom sheet fragment: ${fragment.javaClass.simpleName}")
         }
         currentBottomSheetFragment = null
+        currentBottomSheetType = null
     }
 
     /**
@@ -308,6 +309,7 @@ class BottomSheetController internal constructor(
 
         val newFragment = fragmentCreator.invoke(data)
         currentBottomSheetFragment = newFragment
+        currentBottomSheetType = bottomSheetType
 
         // Add new fragment to container
         fragmentManager.beginTransaction()
@@ -378,6 +380,10 @@ class BottomSheetController internal constructor(
      */
     fun getCurrentFragment(): BaseFragment<*>? {
         return currentBottomSheetFragment
+    }
+
+    fun getCurrentBottomSheetType(): BottomSheetType? {
+        return currentBottomSheetType
     }
 
     /**

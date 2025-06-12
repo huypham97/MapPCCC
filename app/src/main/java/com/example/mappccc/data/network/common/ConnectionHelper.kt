@@ -1,12 +1,10 @@
 package com.example.mappccc.data.network.common
 
-import android.Manifest
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
-import androidx.annotation.RequiresPermission
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.Inet4Address
 import java.net.NetworkInterface

@@ -9,6 +9,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 
+
 object ScreenUtils {
 
 
@@ -52,6 +53,15 @@ object ScreenUtils {
             display.getSize(size)
             size.y
         }
+    }
+
+    fun getNavigationBarHeight(context: Context): Int {
+        val resources = context.resources
+        val resourceId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (resourceId > 0) {
+            return resources.getDimensionPixelSize(resourceId)
+        }
+        return 0
     }
 
     fun getScreenHeightWithoutStatusBarHeight(context: Context): Int {

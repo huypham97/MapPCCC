@@ -2,7 +2,10 @@ package com.example.mappccc.ui.home.view
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -35,6 +38,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
+import kotlin.math.min
 
 @AndroidEntryPoint
 class MainFragment : BaseMapFragment<FragmentMainBinding>() {
@@ -145,13 +149,41 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .setOnCollapsedCallback {
                 Logger.d(TAG, "Bottom sheet collapsed")
             }
-            .setOnExpandedCallback {
-                Logger.d(TAG, "Bottom sheet expanded")
+            .setOnExpandedCallback { bottomSheet, bottomSheetType ->
+                // do nothing
             }
-            .setOnSlideCallback { slideOffset ->
-                Logger.d(TAG, "Bottom sheet slide offset: $slideOffset")
+            .setOnSlideCallback { bottomSheet, _, bottomSheetType ->
+                when (bottomSheetType) {
+                    BottomSheetType.DETAIL_FIRE_POINT -> {
+                        setupFooter(bottomSheet)
+                    }
+
+                    else -> {
+                        // do nothing
+                    }
+                }
             }
             .build()
+    }
+
+    private var tempPos = 0F
+
+    private fun setupFooter(bottomSheet: View) {
+        val bottomSheetVisibleHeight = min(
+            bottomSheet.height,
+            ScreenUtils.getScreenHeight(requireContext()) - ScreenUtils.getNavigationBarHeight(
+                requireContext()
+            ) - bottomSheet.top
+        )
+        val footer = bottomSheet.findViewById<LinearLayout>(R.id.ll_container_button)
+        val minVisibleHeight =
+            bottomSheet.height - bottomSheet.findViewById<FrameLayout>(R.id.fl_container_list).height
+        if (bottomSheetVisibleHeight <= minVisibleHeight) {
+            footer.y = tempPos
+        } else {
+            footer.y = (bottomSheetVisibleHeight - footer.height).toFloat()
+            tempPos = footer.y
+        }
     }
 
     /**
@@ -196,6 +228,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             mapper = { it.filterChips }
         ) {
             filterChipAdapter.refreshList(it)
+        }
+
+        viewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            mapper = { it.directionsResult }
+        ) { directionsResult ->
+            directionsResult?.routePoints?.let {
+                // draw route
+                focusOnPath(it, 100, true)
+            }
         }
 
         mapTypeBottomSheetViewModel.uiState.observe(
@@ -283,7 +325,11 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
 
                 is MainEvent.DirectToCurrentLocationEvent -> {
-
+                    viewModel.calculateRoute(
+                        origin = getCurrentPosition(),
+                        destination = event.latLng
+                    )
+                    event.latLng?.let { navigateToPlace(it) }
                 }
             }
         }
@@ -485,6 +531,13 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             putString("title", getString(R.string.title_pinned_locate))
         }
         bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
+    }
+
+    private fun drawRouteFromCurrentLocation(
+        origin: LatLng,
+        destination: LatLng,
+    ) {
+        viewModel.calculateRoute(origin, destination)
     }
 
     companion object {

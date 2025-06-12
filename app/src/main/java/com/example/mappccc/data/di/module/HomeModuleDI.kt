@@ -8,6 +8,8 @@ import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCase
 import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCaseImpl
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCaseImpl
+import com.example.mappccc.domain.usecase.GetDirectionsUseCase
+import com.example.mappccc.domain.usecase.GetDirectionsUseCaseImpl
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCaseImpl
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
@@ -50,4 +52,9 @@ abstract class HomeModuleDI {
     abstract fun bindFetchNearbyFacilitiesUseCase(
         fetchNearbyFacilitiesUseCaseImpl: FetchNearbyFacilitiesUseCaseImpl
     ): FetchNearbyFacilitiesUseCase
+
+    @Binds
+    abstract fun bindGetDirectionsUseCase(
+        getDirectionsUseCaseImpl: GetDirectionsUseCaseImpl
+    ): GetDirectionsUseCase
 }

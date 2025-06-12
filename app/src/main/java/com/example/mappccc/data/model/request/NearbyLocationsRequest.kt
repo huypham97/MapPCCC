@@ -1,4 +1,4 @@
-package com.example.mappccc.data.model.dto
+package com.example.mappccc.data.model.request
 
 import com.google.gson.annotations.SerializedName
 

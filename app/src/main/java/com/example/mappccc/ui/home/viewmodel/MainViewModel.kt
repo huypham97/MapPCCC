@@ -7,8 +7,10 @@ import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import com.example.mappccc.domain.entities.LocationSuggestionDomainEntity
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
+import com.example.mappccc.domain.usecase.GetDirectionsUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.ui.base.BaseViewModel
+import com.example.mappccc.ui.home.model.DirectionsResult
 import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
@@ -31,6 +33,7 @@ data class MainViewState(
     val filterChips: List<LayerTypeDomainEntity> = emptyList(),
     val isLoading: Boolean = false,
     val layerStates: Map<String, LayerState> = emptyMap(),
+    val directionsResult: DirectionsResult? = null,
 )
 
 sealed class MainEvent {
@@ -50,6 +53,7 @@ class MainViewModel @Inject constructor(
     private val mainRouter: MainRouter,
     private val getAllLayerMapUseCase: GetAllLayerMapUseCase,
     private val requestGeoJsonUseCase: RequestGeoJsonUseCase,
+    private val getDirectionsUseCase: GetDirectionsUseCase,
 ) : BaseViewModel<MainViewState, MainEvent>() {
 
     override val initialUiState: MainViewState
@@ -208,6 +212,22 @@ class MainViewModel @Inject constructor(
                     // do nothing
                 },
             )
+        }
+    }
+
+    fun calculateRoute(origin: LatLng?, destination: LatLng?) {
+        viewModelScope.launch {
+            _uiState.update { currentState ->
+                currentState.copy(isLoading = true)
+            }
+            getDirectionsUseCase.invoke(GetDirectionsUseCase.Params(origin, destination))
+                .onSuccess { result ->
+                    Logger.d(this@MainViewModel.TAG, "Directions: $result")
+                    _uiState.update { it.copy(isLoading = false, directionsResult = result) }
+                }.onFailure {
+                    Logger.e(this@MainViewModel.TAG, "Failed to get directions: ${it.message}")
+                    _uiState.update { it.copy(isLoading = false) }
+                }
         }
     }
 }

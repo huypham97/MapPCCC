@@ -143,6 +143,7 @@
 
         <!-- Content area with RecyclerView and Loading -->
         <FrameLayout
+            android:id="@+id/fl_container_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/et_dimen_16"
@@ -177,6 +178,7 @@
             android:id="@+id/ll_container_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@color/white"
             android:orientation="horizontal"
             android:paddingTop="@dimen/et_dimen_8"
             android:paddingBottom="@dimen/et_dimen_12">

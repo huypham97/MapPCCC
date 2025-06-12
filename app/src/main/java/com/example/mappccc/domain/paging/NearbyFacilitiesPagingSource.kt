@@ -2,7 +2,7 @@ package com.example.mappccc.domain.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.example.mappccc.data.model.dto.NearbyLocationsRequest
+import com.example.mappccc.data.model.request.NearbyLocationsRequest
 import com.example.mappccc.data.network.service.HomeService
 import com.example.mappccc.domain.entities.DestinationNearbyDomainEntity
 import com.example.mappccc.utils.Logger

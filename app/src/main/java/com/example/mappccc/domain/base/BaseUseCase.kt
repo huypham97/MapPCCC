@@ -3,7 +3,7 @@ package com.example.mappccc.domain.base
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
-interface BaseUseCase<out Type : Any, in Params> {
+interface BaseUseCase<out Type : Any?, in Params> {
 
     var dispatcher: CoroutineDispatcher
 

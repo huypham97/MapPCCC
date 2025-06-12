@@ -90,7 +90,7 @@ class PermissionManagerImpl @Inject constructor() : PermissionManager {
                 onCancel?.invoke()
                 dialog.dismiss()
             }
-            .setCancelable(false) // Thường thì không nên cho hủy dialog giải thích bằng nút back
+            .setCancelable(false)
             .show()
     }
 

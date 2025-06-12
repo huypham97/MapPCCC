@@ -1,16 +1,20 @@
 package com.example.mappccc.data.repository.home
 
-import com.example.mappccc.data.model.dto.NearbyLocationsRequest
+import com.example.mappccc.data.model.request.DirectionsRequest
+import com.example.mappccc.data.model.request.NearbyLocationsRequest
 import com.example.mappccc.data.network.service.HomeService
-import com.example.mappccc.domain.LayerFactory
+import com.example.mappccc.data.provider.ApiKeyProvider
 import com.example.mappccc.domain.entities.DestinationNearbyListDomainEntity
 import com.example.mappccc.domain.entities.GeoJsonDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
+import com.example.mappccc.domain.entities.RouteResponseDomainEntity
+import com.example.mappccc.domain.utilities.LayerFactory
 import javax.inject.Inject
 
 class HomeRepositoryImpl @Inject constructor(
     private val layerFactory: LayerFactory,
     private val homeService: HomeService,
+    private val apiKeyProvider: ApiKeyProvider,
 ) : HomeRepository {
     override fun getAllLayers(): List<LayerTypeDomainEntity> {
         return layerFactory.createAllLayerTypes()
@@ -74,5 +78,9 @@ class HomeRepositoryImpl @Inject constructor(
 
     override suspend fun getNearbyFireSupportLocations(request: NearbyLocationsRequest): DestinationNearbyListDomainEntity {
         return homeService.getNearbyFireSupportLocations(request).toDomain()
+    }
+
+    override suspend fun getDirections(request: DirectionsRequest): RouteResponseDomainEntity {
+        return homeService.requestDirections(request).toDomain()
     }
 }

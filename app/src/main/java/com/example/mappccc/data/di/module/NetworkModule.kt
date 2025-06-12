@@ -2,10 +2,14 @@ package com.example.mappccc.data.di.module
 
 import android.app.Application
 import com.example.mappccc.BuildConfig
-import com.example.mappccc.data.network.common.ResultCallAdapterFactory
+import com.example.mappccc.data.di.qualifier.AuthorizedHttpClient
+import com.example.mappccc.data.di.qualifier.GoogleApiHttpClient
+import com.example.mappccc.data.di.qualifier.GoogleApiRetrofit
+import com.example.mappccc.data.di.qualifier.MainRetrofit
+import com.example.mappccc.data.network.common.GoogleApiInterceptor
 import com.example.mappccc.data.network.common.NetworkInterceptor
+import com.example.mappccc.data.network.common.ResultCallAdapterFactory
 import com.example.mappccc.data.network.service.HomeService
-import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.NetworkConstants
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -21,6 +25,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import kotlin.jvm.java
 
 
 @Module
@@ -28,6 +33,7 @@ import javax.inject.Singleton
 object NetworkModule {
 
     private const val BASE_AUTH_URL = NetworkConstants.BASE_URL
+    private const val GOOGLE_MAPS_BASE_URL = NetworkConstants.GOOGLE_MAPS_BASE_URL
     private const val CACHE_SIZE_BYTES = 10 * 1024 * 1024L // 10 MB
     private const val TIMEOUT_SECONDS = 60L
 
@@ -46,9 +52,10 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @AuthorizedHttpClient
     fun provideOkHttpClient(
         cache: Cache,
-        networkInterceptor: NetworkInterceptor
+        networkInterceptor: NetworkInterceptor,
     ): OkHttpClient {
         val builder = OkHttpClient.Builder()
             .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -69,8 +76,33 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(
-        httpClient: OkHttpClient,
+    @GoogleApiHttpClient
+    fun provideGoogleHttpClient(
+        cache: Cache,
+        googleApiInterceptor: GoogleApiInterceptor,
+    ): OkHttpClient {
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .cache(cache)
+            .addInterceptor(googleApiInterceptor)
+
+        if (BuildConfig.DEBUG) {
+            val loggingInterceptor = HttpLoggingInterceptor()
+            loggingInterceptor.level = HttpLoggingInterceptor.Level.BODY
+            builder.addInterceptor(loggingInterceptor)
+        }
+
+        return builder.build()
+    }
+
+    @Provides
+    @Singleton
+    @MainRetrofit
+    fun provideMainRetrofit(
+        @AuthorizedHttpClient httpClient: OkHttpClient,
         gson: Gson,
     ): Retrofit {
         return Retrofit.Builder()
@@ -84,6 +116,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideHomeService(retrofit: Retrofit): HomeService =
+    @GoogleApiRetrofit
+    fun provideGoogleApiRetrofit(
+        @GoogleApiHttpClient httpClient: OkHttpClient,
+        gson: Gson,
+    ): Retrofit {
+        return Retrofit.Builder()
+            .client(httpClient)
+            .addConverterFactory(ScalarsConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .addCallAdapterFactory(ResultCallAdapterFactory())
+            .baseUrl(GOOGLE_MAPS_BASE_URL)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHomeService(@MainRetrofit retrofit: Retrofit): HomeService =
         retrofit.create(HomeService::class.java)
 }

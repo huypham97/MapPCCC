@@ -1,4 +1,4 @@
-package com.example.mappccc.domain
+package com.example.mappccc.domain.utilities
 
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
