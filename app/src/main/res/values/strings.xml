@@ -49,4 +49,6 @@
     <string name="text_no">Không</string>
 
     <string name="message_mark_string">Bạn có muốn đánh dấu đây là đám cháy?</string>
+    <string name="permission_location_dialog_title">Location Permission Needed</string>
+    <string name="permission_location_dialog_message">This app needs location access to show your current position on the map and for navigation features.</string>
 </resources>

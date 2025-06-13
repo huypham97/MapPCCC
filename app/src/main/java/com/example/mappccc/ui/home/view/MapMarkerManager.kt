@@ -29,7 +29,7 @@ class MapMarkerManager(
 
     // Quick access maps for efficient lookups
     private val layerMarkers =
-        mutableMapOf<String, MutableSet<String>>() // layerId -> set of marker keys
+        mutableMapOf<String, MutableSet<String>>()
     private var selectedLayerMarkerId: String? = null
     private var selectedLocationMarkerId: String? = null
     private var firePointMarkerId: String? = null
@@ -204,10 +204,9 @@ class MapMarkerManager(
 
         val markerOptions = MarkerOptions()
             .position(position)
-
-        title?.let { markerOptions.title(it) }
-        snippet?.let { markerOptions.snippet(it) }
-        icon?.let { markerOptions.icon(it) }
+            .title(title)
+            .snippet(snippet)
+            .icon(icon)
 
         return googleMap?.addMarker(markerOptions)?.let { marker ->
             marker.tag = markerKey
@@ -232,7 +231,7 @@ class MapMarkerManager(
                     }
                 }
             }
-
+            logMarkerState()
             markerKey
         }
     }

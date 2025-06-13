@@ -23,6 +23,7 @@ import com.example.mappccc.ui.base.showWarningNotification
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
+import com.example.mappccc.ui.home.model.MapConfig
 import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
@@ -36,6 +37,7 @@ import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
+import com.google.android.libraries.navigation.Navigator
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.min
@@ -43,7 +45,12 @@ import kotlin.math.min
 @AndroidEntryPoint
 class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
-    private val viewModel: MainViewModel by activityViewModels()
+    private var tempPos = 0F
+
+    override val mapConfig: MapConfig
+        get() = super.mapConfig.copy(isMyLocationButtonEnabled = false)
+
+    override val viewModel: MainViewModel by activityViewModels()
 
     private val mapTypeBottomSheetViewModel: MapTypeBottomSheetViewModel by activityViewModels()
 
@@ -81,11 +88,11 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         mapMarkerManager = MapMarkerManager(requireContext())
     }
 
-    override fun onMapReadyAndPermissionsGranted(googleMap: GoogleMap) {
+    override fun onMapReady(googleMap: GoogleMap) {
+        super.onMapReady(googleMap)
         mapMarkerManager.setOnSelectedLocationMarkerShouldBeClearedCallback {
-            // Clear selected location marker when layer marker is selected
-            mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
             Logger.d(TAG, "Selected location marker cleared due to layer marker selection")
+            mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
         }
     }
 
@@ -106,7 +113,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         setupFilterChips()
-        viewModel.loadFilterList()
         setupBottomSheetController()
     }
 
@@ -134,13 +140,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .setFitToContents(true)
             .setPeekHeight(BottomSheetBehavior.PEEK_HEIGHT_AUTO)
             .setSkipCollapsed(false)
-            .setMaxHeightPercentage(0.95f, requireContext())
+            .setMaxHeightPercentage(DIM_95, requireContext())
             .setOnHiddenCallback {
                 mapMarkerManager.resetSelectedMarker()
                 // Clear selected location marker
                 mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
                 // Rebind the router manager.
                 bindRouterManager()
+                stopNavigationMode()
                 Logger.d(TAG, "Bottom sheet hidden")
             }
             .setOnShownCallback {
@@ -165,8 +172,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             }
             .build()
     }
-
-    private var tempPos = 0F
 
     private fun setupFooter(bottomSheet: View) {
         val bottomSheetVisibleHeight = min(
@@ -216,9 +221,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             mapper = { it.isLoading }
         ) { isLoading ->
             if (isLoading) {
-                (activity as? MainActivity)?.showLoading()
+                showLoading()
             } else {
-                (activity as? MainActivity)?.hideLoading()
+                hideLoading()
             }
         }
 
@@ -232,11 +237,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         viewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
-            mapper = { it.directionsResult }
-        ) { directionsResult ->
-            directionsResult?.routePoints?.let {
-                // draw route
-                focusOnPath(it, 100, true)
+            mapper = { it.route }
+        ) { route ->
+            route?.points?.let {
+                // TODO: do nothing
             }
         }
 
@@ -282,6 +286,8 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             }
         }
 
+
+
         viewModel.uiEvent.observeEvent(viewLifecycleOwner) { event ->
             when (event) {
                 is MainEvent.SelectLocationEvent -> {
@@ -307,7 +313,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
 
                 MainEvent.AddFirePointAtCurrentLocationEvent -> {
-                    addFirePointAtCurrentLocation()
+                    viewModel.currentLocation.value?.let { location ->
+                        val currentLatLng = LatLng(location.latitude, location.longitude)
+                        addFirePointAtSpecificLocation(currentLatLng)
+                    }
                 }
 
                 MainEvent.ToggleFireHydrantEvent -> {
@@ -321,23 +330,21 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
 
                 is MainEvent.AddFirePointAtSelectedLocationEvent -> {
-                    addFirePointAtSelectedLocation(event.latLng)
+                    addFirePointAtSpecificLocation(event.latLng)
                 }
 
                 is MainEvent.DirectToCurrentLocationEvent -> {
-                    viewModel.calculateRoute(
-                        origin = getCurrentPosition(),
-                        destination = event.latLng
-                    )
-                    event.latLng?.let { navigateToPlace(it) }
+                    event.latLng?.let {
+                        navigationManager.navigateToDestination(WaypointData(latLng = it), this)
+                    }
                 }
             }
         }
     }
 
-    private fun addFirePointAtSelectedLocation(lng: LatLng?) {
+    private fun addFirePointAtSpecificLocation(lng: LatLng?) {
         if (lng == null) {
-            Logger.e(TAG, "LatLng is null")
+            Logger.e(TAG, "LatLng is null for adding fire point.")
             return
         }
         if (hasFirePointMarker()) {
@@ -359,7 +366,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.btnMyLocation.setOnSafeClickListener {
-            moveToUserCurrentLocation(animate = true)
+            viewModel.getCurrentLocation()
         }
 
         binding.rlSearchContainer.setOnSafeClickListener {
@@ -458,7 +465,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 showFirePointDetailBottomSheet(it)
             },
         )
-        return handled
+        return handled || super.onMarkerClicked(marker)
     }
 
     private fun showFirePointDetailBottomSheet(latLng: LatLng) {
@@ -533,14 +540,46 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
     }
 
-    private fun drawRouteFromCurrentLocation(
-        origin: LatLng,
-        destination: LatLng,
+    override fun onNavigatorReady(navigator: Navigator) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onError(
+        error: NavigationManager.NavigationError,
+        message: String
     ) {
-        viewModel.calculateRoute(origin, destination)
+        // TODO("Not yet implemented")
+    }
+
+    override fun onArrival(waypointTitle: String, isFinalDestination: Boolean) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRouteChanged(currentWaypoint: String) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRemainingTimeOrDistanceChanged() {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRouteError(
+        error: NavigationManager.NavigationError,
+        message: String
+    ) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRoadSnappedLocationChanged(location: android.location.Location) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRawLocationChanged(location: android.location.Location) {
+        // TODO("Not yet implemented")
     }
 
     companion object {
         const val MAP_TYPE_KEY = "MAP_TYPE_KEY"
+        const val DIM_95 = 0.95f
     }
 }

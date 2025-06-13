@@ -1,7 +1,7 @@
 package com.example.mappccc.ui.base
 
 import android.annotation.SuppressLint
-import android.location.Location
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -11,12 +11,16 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.databinding.ViewDataBinding
 import androidx.lifecycle.lifecycleScope
-import com.example.mappccc.BuildConfig
 import com.example.mappccc.R
+import com.example.mappccc.data.permission.PermissionManager
+import com.example.mappccc.domain.model.Location
+import com.example.mappccc.domain.model.NavigationState
+import com.example.mappccc.domain.model.Route
+import com.example.mappccc.ui.home.model.MapConfig
+import com.example.mappccc.ui.home.view.MainActivity
+import com.example.mappccc.ui.home.view.NavigationManager
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationServices
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
@@ -25,172 +29,71 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
-import com.google.android.libraries.navigation.ArrivalEvent
-import com.google.android.libraries.navigation.NavigationApi
-import com.google.android.libraries.navigation.Navigator
-import com.google.android.libraries.navigation.RoadSnappedLocationProvider
-import com.google.android.libraries.navigation.SimulationOptions
 import com.google.android.libraries.navigation.SupportNavigationFragment
-import com.google.android.libraries.navigation.Waypoint
+import com.google.android.libraries.navigation.TimeAndDistance
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
-abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapReadyCallback {
+/**
+ * Abstract base fragment for displaying a Google Map and handling common map-related functionalities
+ * and lifecycle events. It observes a [BaseMapViewModel] for map UI state and events.
+ *
+ * This fragment primarily focuses on UI rendering and user interactions related to the map,
+ * delegating business logic and data fetching to the ViewModel.
+ */
+abstract class BaseMapFragment<B : ViewDataBinding>
+    : BaseFragment<B>(),
+    OnMapReadyCallback,
+    NavigationManager.NavigationCallback,
+    NavigationManager.RouteCallback,
+    NavigationManager.LocationCallback {
 
     @Inject
     lateinit var permissionManager: PermissionManager
 
+    protected abstract val viewModel: BaseMapViewModel<*, *>
+
     protected var googleMap: GoogleMap? = null
     private var navigationFragment: SupportNavigationFragment? = null
-    private var navigator: Navigator? = null
 
-    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    protected open val mapConfig = MapConfig()
+
     private lateinit var requestLocationPermissionsLauncher: ActivityResultLauncher<Array<String>>
-    private var arrivalListener: Navigator.ArrivalListener? = null
-    private var routeChangedListener: Navigator.RouteChangedListener? = null
-    private var remainingTimeOrDistanceChangedListener: Navigator.RemainingTimeOrDistanceChangedListener? =
-        null
-    private var locationListener: RoadSnappedLocationProvider.LocationListener? = null
-    private var roadSnappedLocationProvider: RoadSnappedLocationProvider? = null
+    protected lateinit var navigationManager: NavigationManager
 
-    open var isZoomControlsEnabled: Boolean = false
-    open var isCompassEnabled: Boolean = false
-    open var isMyLocationButtonEnabled: Boolean = false
-    open var isMapToolbarEnabled: Boolean = false
-    open var isScrollGesturesEnabled: Boolean = true
-    open var isZoomGesturesEnabled: Boolean = true
-    open var isTiltGesturesEnabled: Boolean = true
-    open var isRotateGesturesEnabled: Boolean = true
-
-    // Navigation state
-    private var isNavigationMode = false
-    private var currentRoute: Polyline? = null
-
-    /**
-     * Called when the map is ready and location permission is granted.
-     * Subclasses should implement this to perform initial map setup like adding markers,
-     * moving camera to initial position, etc.
-     */
-    abstract fun onMapReadyAndPermissionsGranted(googleMap: GoogleMap)
-
-    open fun onNavigationStarted() {
-        Log.d(TAG, "Navigation started")
-    }
-
-    open fun onNavigationStopped() {
-        Log.d(TAG, "Navigation stopped")
-    }
-
-    open fun onRouteCalculationFailed(error: String) {
-        Log.e(TAG, "Route calculation failed: $error")
-        Toast.makeText(requireContext(), "Failed to calculate route: $error", Toast.LENGTH_SHORT)
-            .show()
-    }
-
-    open fun onRouteCalculated(route: List<LatLng>) {
-        Log.d(TAG, "Route calculated with ${route.size} points")
-    }
-
-    /**
-     * Called when a marker is clicked.
-     * @return true if the listener has consumed the event (i.e., you don't want the default behavior to occur),
-     *         false otherwise (i.e., the default behavior should occur). The default behavior is
-     *         for the camera to move to the marker and an info window to appear.
-     */
-    open fun onMarkerClicked(marker: Marker): Boolean {
-        Log.d(TAG, "Marker clicked: ${marker.title}")
-        return false // Default behavior
-    }
-
-    open fun onMapClicked(latLng: LatLng) {
-        Log.d(TAG, "Map clicked at: $latLng")
-    }
-
-    /**
-     * Called when the map is long clicked.
-     */
-    open fun onMapLongClicked(latLng: LatLng) {
-        Log.d(TAG, "Map long clicked at: $latLng")
-    }
-
-    /**
-     * Override to provide a custom info window for markers.
-     * Return null to use the default info window.
-     */
-    open fun getInfoContents(marker: Marker): View? {
-        return null
-    }
-
-    /**
-     * Called when an info window is clicked.
-     */
-    open fun onInfoWindowClicked(marker: Marker) {
-        Log.d(TAG, "Info window clicked for: ${marker.title}")
-    }
-
-    /**
-     * Called when the camera starts moving.
-     * @param reason The reason for the camera movement (e.g., GESTURE, API_ANIMATION, DEVELOPER_ANIMATION).
-     */
-    open fun onCameraMoveStarted(reason: Int) {
-        Log.d(TAG, "Camera move started. Reason: $reason")
-    }
-
-    /**
-     * Called repeatedly as the camera continues to move.
-     */
-    open fun onCameraMove() {}
-
-    /**
-     * Called when the camera movement has ended.
-     */
-    open fun onCameraIdle() {
-        googleMap?.cameraPosition?.target?.let {
-            Log.d(TAG, "Camera idle at: $it, Zoom: ${googleMap?.cameraPosition?.zoom}")
-        }
-    }
+    // Current route polyline displayed on the map
+    private var currentRoutePolyline: Polyline? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireActivity())
         setupLocationPermissionLauncher()
-        initializeNavigation()
+        setupNavigationManager()
     }
 
-    private fun initializeNavigation() {
-        try {
-            NavigationApi.getNavigator(activity, object : NavigationApi.NavigatorListener {
-                override fun onError(errorCode: Int) {
-                    Logger.e(TAG, "Failed to initialize Navigation API $errorCode")
-                }
-
-                override fun onNavigatorReady(navigator: Navigator?) {
-                    Log.d(TAG, "Navigation API initialized successfully")
-                    this@BaseMapFragment.navigator = navigator
-                    roadSnappedLocationProvider =
-                        NavigationApi.getRoadSnappedLocationProvider(requireActivity().application)
-                    setupMapFragment()
-                }
-
-            })
-        } catch (e: Exception) {
-            Log.e(TAG, "Navigation SDK not available", e)
+    /**
+     * Setup NavigationManager with callbacks
+     */
+    private fun setupNavigationManager() {
+        navigationManager = NavigationManager.getInstance().apply {
+            initialize(this@BaseMapFragment.requireActivity(), this@BaseMapFragment)
+            setLocationCallback(this@BaseMapFragment)
         }
     }
-
-    abstract fun getMapContainerId(): Int
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        val rootView =
-            super.onCreateView(inflater, container, savedInstanceState) // This sets up binding
+        val rootView = super.onCreateView(inflater, container, savedInstanceState)
+        setupMapFragment()
         return rootView
     }
 
+    /**
+     * Sets up the [SupportNavigationFragment] which hosts the Google Map.
+     */
     private fun setupMapFragment() {
         val mapContainerId = getMapContainerId()
         var tempNavigationFragment =
@@ -221,19 +124,46 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
                     granted.contains(PermissionManager.ACCESS_COARSE_LOCATION)
                 ) {
                     Log.d(TAG, "Location permissions granted.")
-                    initMap()
-                    enableMyLocationOnMap()
-                    moveToUserCurrentLocation(false)
+                    initMapAndNavigatorDependentFeatures()
                 } else {
                     Log.w(
                         TAG,
                         "Location permissions denied. Denied: $denied, Permanently: $permanentlyDenied"
                     )
                     handleLocationPermissionDenied(permanentlyDenied)
-                    googleMap?.let { onMapReadyAndPermissionsGranted(it) }
+                    viewModel.onMapReady()
                 }
             }
         )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun initMapAndNavigatorDependentFeatures() {
+        lifecycleScope.launch {
+            try {
+                navigationManager.navigatorReady.await()
+                Log.d(TAG, "Navigator is ready. Proceeding with map setup.")
+
+                googleMap?.let { map ->
+                    enableMyLocationOnMap()
+                    setupMapUISettings(map)
+                    setupMapEventListeners(map)
+
+                    navigationFragment?.let {
+                        navigationManager.setNavigationFragment(it)
+                        map.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_HEADING_UP)
+                    }
+
+                    viewModel.onMapReady()
+                } ?: run {
+                    Log.e(TAG, "GoogleMap was null when Navigator became ready.")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error waiting for Navigator to be ready: ${e.message}", e)
+                viewModel.onMapReady()
+                showError("Navigation features could not be initialized: ${e.message}")
+            }
+        }
     }
 
     private fun handleLocationPermissionDenied(permanentlyDenied: List<String>) {
@@ -252,43 +182,88 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
         }
     }
 
-    private fun initMap() {
-        navigationFragment?.getMapAsync(this)
-    }
-
     override fun onMapReady(map: GoogleMap) {
+        if (googleMap != null) return
         this.googleMap = map
         Log.d(TAG, "GoogleMap is ready.")
 
-        setupMapUISettings(map)
-        setupMapEventListeners(map)
-
-        if (permissionManager.hasLocationPermissions(requireContext())) {
+        if (permissionManager.hasLocationPermissions()) {
             Log.d(TAG, "Location permission already granted onMapReady.")
-            enableMyLocationOnMap()
-            onMapReadyAndPermissionsGranted(map)
+            initMapAndNavigatorDependentFeatures()
         } else {
             Log.d(TAG, "Requesting location permissions onMapReady.")
             requestLocationPermissions()
-            onMapReadyAndPermissionsGranted(map)
         }
     }
 
+    override fun initObserver() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.events.collectLatest { event ->
+                handleMapEvent(event)
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Observe navigation state changes
+            viewModel.navigationState.collectLatest { state ->
+                onNavigationStateChanged(state)
+            }
+        }
+    }
+
+    override fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds?) {
+        googleMap?.animateCamera(
+            CameraUpdateFactory.newLatLngBounds(bounds, PADDING_100),
+            DURATION_1500,
+            null,
+        )
+    }
+
+    private fun handleMapEvent(event: MapEvent) {
+        when (event) {
+            is MapEvent.LocationUpdated -> {
+                val latLng = LatLng(event.location.latitude, event.location.longitude)
+                moveToLocation(latLng, mapConfig.defaultZoomLevel)
+            }
+
+            is MapEvent.NavigationStarted -> {
+                drawRoute(
+                    event.route.points.map { LatLng(it.latitude, it.longitude) },
+                    Color.BLUE,
+                    WIDTH_8,
+                )
+                focusOnPath(event.route.points.map { LatLng(it.latitude, it.longitude) })
+                onNavigationStarted(event.route)
+            }
+
+            is MapEvent.NavigationStopped -> {
+                clearRoute()
+                onNavigationStopped()
+            }
+
+            is MapEvent.Error -> {
+                // do nothing
+            }
+        }
+    }
+
+    /**
+     * Requests location permissions using the registered launcher.
+     */
     private fun requestLocationPermissions() {
         val permissions = arrayOf(
             PermissionManager.ACCESS_FINE_LOCATION,
             PermissionManager.ACCESS_COARSE_LOCATION
         )
         val shouldShowRationale = permissions.any {
-            shouldShowRequestPermissionRationale(it) &&
-                    !permissionManager.hasPermissions(requireContext(), it)
+            shouldShowRequestPermissionRationale(it) && !permissionManager.hasPermissions(it)
         }
 
         if (shouldShowRationale) {
             permissionManager.showRationaleDialog(
                 requireActivity(),
-                title = "Location Permission Needed",
-                message = "This app needs location access to show your current position on the map and for navigation features.",
+                title = getString(R.string.permission_location_dialog_title),
+                message = getString(R.string.permission_location_dialog_message),
                 onProceed = { requestLocationPermissionsLauncher.launch(permissions) }
             )
         } else {
@@ -296,19 +271,28 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
         }
     }
 
+    /**
+     * Configures the UI settings of the Google Map based on [mapConfig].
+     * @param map The [GoogleMap] instance.
+     */
+    @SuppressLint("MissingPermission")
     protected open fun setupMapUISettings(map: GoogleMap) {
         map.uiSettings.apply {
-            isZoomControlsEnabled = this@BaseMapFragment.isZoomControlsEnabled
-            isCompassEnabled = this@BaseMapFragment.isCompassEnabled
-            isMyLocationButtonEnabled = this@BaseMapFragment.isMyLocationButtonEnabled
-            isMapToolbarEnabled = this@BaseMapFragment.isMapToolbarEnabled
-            isScrollGesturesEnabled = this@BaseMapFragment.isScrollGesturesEnabled
-            isZoomGesturesEnabled = this@BaseMapFragment.isZoomGesturesEnabled
-            isTiltGesturesEnabled = this@BaseMapFragment.isTiltGesturesEnabled
-            isRotateGesturesEnabled = this@BaseMapFragment.isRotateGesturesEnabled
+            isZoomControlsEnabled = mapConfig.isZoomControlsEnabled
+            isCompassEnabled = mapConfig.isCompassEnabled
+            isMyLocationButtonEnabled = mapConfig.isMyLocationButtonEnabled
+            isMapToolbarEnabled = mapConfig.isMapToolbarEnabled
+            isScrollGesturesEnabled = mapConfig.isScrollGesturesEnabled
+            isZoomGesturesEnabled = mapConfig.isZoomGesturesEnabled
+            isTiltGesturesEnabled = mapConfig.isTiltGesturesEnabled
+            isRotateGesturesEnabled = mapConfig.isRotateGesturesEnabled
         }
     }
 
+    /**
+     * Sets up various event listeners for the Google Map.
+     * @param map The [GoogleMap] instance.
+     */
     protected open fun setupMapEventListeners(map: GoogleMap) {
         map.setOnMarkerClickListener { marker -> onMarkerClicked(marker) }
         map.setOnMapClickListener { latLng -> onMapClicked(latLng) }
@@ -326,325 +310,12 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
 
     @SuppressLint("MissingPermission")
     protected fun enableMyLocationOnMap() {
-        if (permissionManager.hasLocationPermissions(requireContext())) {
+        if (permissionManager.hasLocationPermissions()) {
             googleMap?.isMyLocationEnabled = true
         } else {
             Log.w(TAG, "Cannot enable MyLocation layer: Location permission missing.")
             googleMap?.isMyLocationEnabled = false
         }
-    }
-
-    /**
-     * Start turn-by-turn navigation to destination
-     */
-    fun navigateToPlace(destination: LatLng) {
-        if (!isNavigationAvailable()) {
-            onRouteCalculationFailed("Navigation not available")
-            return
-        }
-
-        if (!permissionManager.hasLocationPermissions(requireContext())) {
-            onRouteCalculationFailed("Location permission required")
-            return
-        }
-
-        lifecycleScope.launch {
-            try {
-                val waypoint = Waypoint.builder()
-                    .setLatLng(destination.latitude, destination.longitude)
-                    .build()
-
-                navigateToWaypoints(listOf(waypoint))
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to create waypoint", e)
-                onRouteCalculationFailed("Failed to create destination waypoint")
-            }
-        }
-    }
-
-    /**
-     * Start turn-by-turn navigation to multiple waypoints
-     */
-    fun navigateToWaypoints(waypoints: List<Waypoint>) {
-        val navigator = this.navigator ?: run {
-            onRouteCalculationFailed("Navigator not initialized")
-            return
-        }
-
-        if (waypoints.isEmpty()) {
-            onRouteCalculationFailed("No waypoints provided")
-            return
-        }
-
-        Log.d(TAG, "Setting destinations for ${waypoints.size} waypoints")
-
-        val pendingRoute = navigator.setDestinations(waypoints)
-        pendingRoute.setOnResultListener { routeStatus ->
-            handleRouteResult(routeStatus, waypoints)
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun handleRouteResult(routeStatus: Navigator.RouteStatus, waypoints: List<Waypoint>) {
-        when (routeStatus) {
-            Navigator.RouteStatus.OK -> {
-                Log.d(TAG, "Route calculated successfully")
-                isNavigationMode = true
-
-                // Register navigation listeners
-                registerNavigationListeners()
-
-                // Display route information
-                displayRouteInformation()
-
-                // Enable audio guidance
-                navigator?.setAudioGuidance(Navigator.AudioGuidance.VOICE_ALERTS_AND_GUIDANCE)
-
-                // Set camera to follow location
-                navigationFragment?.getMapAsync { googleMap ->
-                    googleMap.followMyLocation(GoogleMap.CameraPerspective.TILTED)
-                }
-
-                // Start guidance
-                navigator?.startGuidance()
-                onNavigationStarted()
-
-                // Simulate for debug builds
-                if (BuildConfig.DEBUG) {
-                    navigator?.simulator?.simulateLocationsAlongExistingRoute(
-                        SimulationOptions().speedMultiplier(5.0f)
-                    )
-                }
-            }
-
-            Navigator.RouteStatus.NO_ROUTE_FOUND -> {
-                onRouteCalculationFailed("No route found")
-            }
-
-            Navigator.RouteStatus.NETWORK_ERROR -> {
-                onRouteCalculationFailed("Network error")
-            }
-
-            Navigator.RouteStatus.ROUTE_CANCELED -> {
-                onRouteCalculationFailed("Route canceled")
-            }
-
-            else -> {
-                onRouteCalculationFailed("Route calculation failed: $routeStatus")
-            }
-        }
-    }
-
-    private fun displayRouteInformation() {
-        val navigator = this.navigator ?: return
-
-        try {
-            val timesAndDistances = navigator.timeAndDistanceList
-            var message = "Navigation started!"
-
-            timesAndDistances.forEachIndexed { index, timeAndDistance ->
-                message += "\nLeg ${index + 1}: ${timeAndDistance.seconds}s, ${timeAndDistance.meters}m"
-            }
-
-            Log.d(TAG, message)
-            Toast.makeText(requireContext(), "Navigation started", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to get route information", e)
-        }
-    }
-
-    private fun registerNavigationListeners() {
-        val navigator = this.navigator ?: return
-
-        // Arrival listener
-        arrivalListener = Navigator.ArrivalListener { arrivalEvent ->
-            onArrivalAtWaypoint(arrivalEvent)
-            if (!arrivalEvent.isFinalDestination) {
-                navigator.continueToNextDestination()
-                navigator.startGuidance()
-            }
-        }
-        navigator.addArrivalListener(arrivalListener)
-
-        // Route changed listener
-        routeChangedListener = Navigator.RouteChangedListener {
-            onRouteChanged()
-        }
-        navigator.addRouteChangedListener(routeChangedListener)
-
-        // Remaining time/distance listener
-        remainingTimeOrDistanceChangedListener = Navigator.RemainingTimeOrDistanceChangedListener {
-            onRemainingTimeOrDistanceChanged()
-        }
-        navigator.addRemainingTimeOrDistanceChangedListener(
-            60, // seconds
-            100, // meters
-            remainingTimeOrDistanceChangedListener
-        )
-
-        // Location listener
-        locationListener = object : RoadSnappedLocationProvider.LocationListener {
-            override fun onLocationChanged(location: Location) {
-                onLocationUpdated(location)
-            }
-
-            override fun onRawLocationUpdate(location: Location) {
-                // Handle raw location updates if needed
-            }
-        }
-        roadSnappedLocationProvider?.addLocationListener(locationListener)
-    }
-
-    /**
-     * Stop navigation and clear route
-     */
-    fun stopNavigation() {
-        try {
-            arrivalListener?.let { navigator?.removeArrivalListener(it) }
-            routeChangedListener?.let { navigator?.removeRouteChangedListener(it) }
-            remainingTimeOrDistanceChangedListener?.let {
-                navigator?.removeRemainingTimeOrDistanceChangedListener(it)
-            }
-            locationListener?.let {
-                roadSnappedLocationProvider?.removeLocationListener(it)
-            }
-
-            // Stop guidance
-            navigator?.stopGuidance()
-
-            // Clear route
-            clearRoute()
-
-            onNavigationStopped()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to stop navigation", e)
-        }
-    }
-
-    /**
-     * Called when route changes
-     */
-    open fun onRouteChanged() {
-        Log.d(TAG, "Route changed")
-    }
-
-    /**
-     * Called when location updates
-     */
-    open fun onLocationUpdated(location: Location) {
-        Log.d(TAG, "Location updated: ${location.latitude}, ${location.longitude}")
-    }
-
-    /**
-     * Called when remaining time or distance changes
-     */
-    open fun onRemainingTimeOrDistanceChanged() {
-        Log.d(TAG, "Remaining time or distance changed")
-    }
-
-    /**
-     * Called when arrived at a waypoint
-     */
-    open fun onArrivalAtWaypoint(arrivalEvent: ArrivalEvent) {
-        Log.d(TAG, "Arrived at waypoint")
-        if (arrivalEvent.isFinalDestination) {
-            onNavigationStopped()
-        }
-    }
-
-    /**
-     * Draw a route on the map
-     */
-    fun drawRoute(
-        routePoints: List<LatLng>,
-        color: Int = android.graphics.Color.BLUE,
-        width: Float = 8f
-    ): Polyline? {
-        clearRoute()
-        currentRoute = drawPolyline(routePoints, color, width)
-        return currentRoute
-    }
-
-    /**
-     * Clear the current route from map
-     */
-    fun clearRoute() {
-        currentRoute?.remove()
-        currentRoute = null
-    }
-
-    fun isNavigationAvailable(): Boolean = navigator != null
-
-    fun isInNavigationMode(): Boolean = isNavigationMode
-
-    @SuppressLint("MissingPermission")
-    fun moveToUserCurrentLocation(animate: Boolean = true) {
-        if (!permissionManager.hasLocationPermissions(requireContext())) {
-            Toast.makeText(
-                requireContext(),
-                "Location permission needed to find your current location.",
-                Toast.LENGTH_SHORT
-            ).show()
-            requestLocationPermissions()
-            return
-        }
-        getCurrentPositionInternal { location ->
-            location?.let {
-                val cameraUpdate = CameraUpdateFactory.newLatLngZoom(it, DEFAULT_ZOOM_LEVEL)
-                if (animate) {
-                    googleMap?.animateCamera(cameraUpdate)
-                } else {
-                    googleMap?.moveCamera(cameraUpdate)
-                }
-            } ?: run {
-                Toast.makeText(
-                    requireContext(),
-                    "Unable to get current location. Make sure location is ON.",
-                    Toast.LENGTH_LONG
-                ).show()
-                Log.w(TAG, "Current location is null.")
-            }
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun getCurrentPositionInternal(callback: (LatLng?) -> Unit) {
-        if (!permissionManager.hasLocationPermissions(requireContext())) {
-            callback(null)
-            return
-        }
-
-        fusedLocationClient.lastLocation.addOnSuccessListener(requireActivity()) { location: Location? ->
-            val latLng = location?.let { LatLng(it.latitude, it.longitude) }
-            callback(latLng)
-        }.addOnFailureListener {
-            Log.e(TAG, "Failed to get current location", it)
-            callback(null)
-        }
-    }
-
-    /**
-     * Smoothly zooms the map in by one level.
-     */
-    fun zoomIn() {
-        googleMap?.animateCamera(CameraUpdateFactory.zoomIn())
-    }
-
-    /**
-     * Smoothly zooms the map out by one level.
-     */
-    fun zoomOut() {
-        googleMap?.animateCamera(CameraUpdateFactory.zoomOut())
-    }
-
-    /**
-     * Sets the map zoom level with animation.
-     * @param zoomLevel The desired zoom level.
-     */
-    fun setZoomLevel(zoomLevel: Float, animate: Boolean = true) {
-        val cameraUpdate =
-            CameraUpdateFactory.zoomTo(zoomLevel.coerceIn(MIN_ZOOM_PREFERENCE, MAX_ZOOM_PREFERENCE))
-        if (animate) googleMap?.animateCamera(cameraUpdate) else googleMap?.moveCamera(cameraUpdate)
     }
 
     /**
@@ -655,7 +326,7 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
      */
     fun moveToLocation(
         latLng: LatLng,
-        zoomLevel: Float = googleMap?.cameraPosition?.zoom ?: DEFAULT_ZOOM_LEVEL,
+        zoomLevel: Float = googleMap?.cameraPosition?.zoom ?: mapConfig.defaultZoomLevel,
         animate: Boolean = true
     ) {
         val cameraUpdate = CameraUpdateFactory.newLatLngZoom(
@@ -670,45 +341,43 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
     }
 
     /**
-     * Clears all markers, polylines, polygons, etc., from the map.
+     * Draws a polyline on the map.
+     * @param routePoints List of [LatLng] points to draw the polyline.
+     * @param color The color of the polyline.
+     * @param width The width of the polyline.
+     * @return The [Polyline] object added to the map, or null if map is not ready.
      */
-    fun clearMap() {
-        googleMap?.clear()
-    }
-
-    /**
-     * Changes the map type.
-     * @param mapType One of GoogleMap.MAP_TYPE_NORMAL, GoogleMap.MAP_TYPE_SATELLITE,
-     *                GoogleMap.MAP_TYPE_TERRAIN, GoogleMap.MAP_TYPE_HYBRID.
-     */
-    fun setMapType(mapType: Int) {
-        googleMap?.mapType = mapType
-    }
-
-    /**
-     * Gets the current map type.
-     */
-    fun getMapType(): Int = googleMap?.mapType ?: GoogleMap.MAP_TYPE_NORMAL
-
-    /**
-     * Gets the coordinates of the current map center.
-     * @return LatLng of the map center, or null if map not ready.
-     */
-    fun getMapCenterCoordinates(): LatLng? {
-        return googleMap?.cameraPosition?.target
-    }
-
-    fun drawPolyline(pathPoints: List<LatLng>, color: Int, width: Float = 10f): Polyline? {
-        if (googleMap == null) return null
+    fun drawRoute(
+        routePoints: List<LatLng>,
+        color: Int = Color.BLUE,
+        width: Float = WIDTH_8,
+    ): Polyline? {
+        clearRoute()
+        if (googleMap == null || routePoints.isEmpty()) return null
         val polylineOptions = PolylineOptions()
-            .addAll(pathPoints)
+            .addAll(routePoints)
             .color(color)
             .width(width)
             .clickable(true)
-        return googleMap?.addPolyline(polylineOptions)
+        currentRoutePolyline = googleMap?.addPolyline(polylineOptions)
+        return currentRoutePolyline
     }
 
-    fun focusOnPath(points: List<LatLng>, padding: Int = 100, animate: Boolean = true) {
+    /**
+     * Clear the current route from map
+     */
+    fun clearRoute() {
+        currentRoutePolyline?.remove()
+        currentRoutePolyline = null
+    }
+
+    /**
+     * Zooms the map to fit a given set of points within the view.
+     * @param points List of [LatLng] points to include in the view.
+     * @param padding The padding in pixels around the bounds.
+     * @param animate If true, the camera movement will be animated.
+     */
+    fun focusOnPath(points: List<LatLng>, padding: Int = PADDING_100, animate: Boolean = true) {
         if (points.isEmpty() || googleMap == null) return
 
         val builder = LatLngBounds.Builder()
@@ -721,63 +390,178 @@ abstract class BaseMapFragment<B : ViewDataBinding> : BaseFragment<B>(), OnMapRe
     }
 
     /**
-     * Adds a fire point marker at current user location
-     * Shows appropriate notifications based on success/failure
+     * Changes the map type (e.g., normal, satellite).
+     * @param mapType One of [GoogleMap.MAP_TYPE_NORMAL], [GoogleMap.MAP_TYPE_SATELLITE], etc.
      */
-    @SuppressLint("MissingPermission")
-    protected fun addFirePointAtCurrentLocation() {
-        if (!permissionManager.hasLocationPermissions(requireContext())) {
-            getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_determine_current_location))
-            return
-        }
-
-        getCurrentPositionInternal { currentLatLng ->
-            currentLatLng?.let { location ->
-                if (hasFirePointMarker()) {
-                    getRouterManager()?.showWarningNotification(getString(R.string.notify_remove_old_fire_point))
-                } else {
-                    if (addFirePointMarker(location)) {
-                        moveToLocation(location)
-                        getRouterManager()?.showSuccessNotification(getString(R.string.notify_marked_burning_point))
-                    } else {
-                        getRouterManager()?.showWarningNotification(getString(R.string.notify_cannot_add_more))
-                    }
-                }
-            } ?: run {
-                getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_determine_current_location))
-            }
-        }
+    fun setMapType(mapType: Int) {
+        googleMap?.mapType = mapType
     }
 
-    @SuppressLint("MissingPermission")
-    protected suspend fun getCurrentPosition(): LatLng? {
-        if (!permissionManager.hasLocationPermissions(requireContext())) {
-            return null
-        }
-
-        return try {
-            val location = fusedLocationClient.lastLocation.await()
-            location?.let { LatLng(it.latitude, it.longitude) }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to get current location", e)
-            null
-        }
-    }
-
-    // Abstract methods that need to be implemented by MainFragment
-    protected abstract fun hasFirePointMarker(): Boolean
-    protected abstract fun addFirePointMarker(position: LatLng): Boolean
+    /**
+     * Gets the current map type.
+     * @return The current map type, or [GoogleMap.MAP_TYPE_NORMAL] if map is not ready.
+     */
+    fun getMapType(): Int = googleMap?.mapType ?: GoogleMap.MAP_TYPE_NORMAL
 
     override fun onDestroy() {
         super.onDestroy()
         googleMap = null
         navigationFragment = null
-        navigator = null
+        navigationManager.cleanup()
+    }
+
+    /**
+     * Returns the ID of the container view for the map fragment.
+     */
+    abstract fun getMapContainerId(): Int
+
+    /**
+     * Called when the current user location is updated.
+     * Subclasses can override this to react to location changes (e.g., update a marker).
+     * @param location The new current [Location].
+     */
+    protected open fun onLocationUpdated(location: Location) {
+        Logger.d(TAG, "BaseMapFragment: Location updated: $location")
+    }
+
+    /**
+     * Called when the navigation state changes (e.g., started, stopped, remaining distance updated).
+     * @param state The current [NavigationState].
+     */
+    protected open fun onNavigationStateChanged(state: NavigationState) {
+        Logger.d(TAG, "BaseMapFragment: Navigation state changed: $state")
+    }
+
+    /**
+     * Called when navigation officially starts.
+     * @param route The [Route] being navigated.
+     */
+    protected open fun onNavigationStarted(route: Route) {
+        Logger.d(TAG, "BaseMapFragment: Navigation started for route: $route")
+    }
+
+    override fun onNavigationStopped() {
+        Logger.d(TAG, "BaseMapFragment: Navigation stopped.")
+    }
+
+    /**
+     * Called when a marker on the map is clicked.
+     * @return `true` if the event is consumed (no default behavior), `false` otherwise.
+     */
+    protected open fun onMarkerClicked(marker: Marker): Boolean = false
+
+    /**
+     * Called when an empty area on the map is clicked.
+     * @param location The [Location] where the map was clicked.
+     */
+    protected open fun onMapClicked(location: LatLng) {
+        Logger.d(TAG, "BaseMapFragment: Map clicked at: $location")
+        moveToLocation(location, mapConfig.defaultZoomLevel)
+    }
+
+    /**
+     * Called when an empty area on the map is long-clicked.
+     * @param location The [Location] where the map was long-clicked.
+     */
+    protected open fun onMapLongClicked(location: LatLng) {
+        Logger.d(TAG, "BaseMapFragment: Map long clicked at: $location")
+    }
+
+    /**
+     * Provides a custom info window for markers.
+     * Return `null` to use the default info window.
+     * @param marker The clicked [Marker].
+     * @return The custom info window view, or null.
+     */
+    protected open fun getInfoContents(marker: Marker): View? {
+        return null
+    }
+
+    /**
+     * Called when an info window is clicked.
+     * @param marker The clicked [Marker].
+     */
+    protected open fun onInfoWindowClicked(marker: Marker) {
+        Logger.d(TAG, "BaseMapFragment: Info window clicked for: ${marker.title}")
+    }
+
+    /**
+     * Called when the camera starts moving.
+     * @param reason The reason for the camera movement (e.g., [GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE]).
+     */
+    protected open fun onCameraMoveStarted(reason: Int) {
+        Logger.d(TAG, "BaseMapFragment: Camera move started. Reason: $reason")
+    }
+
+    /**
+     * Called repeatedly as the camera continues to move.
+     */
+    protected open fun onCameraMove() {}
+
+    /**
+     * Called when the camera movement has ended.
+     */
+    protected open fun onCameraIdle() {
+        googleMap?.cameraPosition?.target?.let {
+            Logger.d(
+                TAG,
+                "BaseMapFragment: Camera idle at: $it, Zoom: ${googleMap?.cameraPosition?.zoom}"
+            )
+        }
+    }
+
+    /**
+     * Shows a loading indicator.
+     */
+    protected open fun showLoading() {
+        (activity as? MainActivity)?.showLoading()
+    }
+
+    /**
+     * Hides the loading indicator.
+     */
+    protected open fun hideLoading() {
+        (activity as? MainActivity)?.hideLoading()
+    }
+
+    /**
+     * Displays an error message to the user.
+     * @param message The error message to display.
+     */
+    protected open fun showError(message: String) {
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+    }
+
+    protected abstract fun hasFirePointMarker(): Boolean
+
+    protected abstract fun addFirePointMarker(position: LatLng): Boolean
+
+    /**
+     * Stop navigation and return to normal map mode
+     */
+    fun stopNavigationMode() {
+        navigationManager.stopNavigationAndReturnToMapMode()
+
+        // Clear any route polylines from the regular map
+        clearRoute()
+
+        // Reset map camera to normal behavior
+        resetMapToNormalMode()
+    }
+
+    /**
+     * Reset map camera behavior to normal mode
+     */
+    private fun resetMapToNormalMode() {
+        // TODO: update to normal mode
     }
 
     companion object {
         const val DEFAULT_ZOOM_LEVEL = 15f
         const val MIN_ZOOM_PREFERENCE = 6.0f
         const val MAX_ZOOM_PREFERENCE = 20.0f
+        const val PADDING_100 = 100
+        const val WIDTH_8 = 8F
+        const val DURATION_1500 = 1500
     }
 }

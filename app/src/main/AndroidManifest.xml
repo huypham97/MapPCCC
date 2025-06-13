@@ -35,6 +35,9 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyBc-VO7IgkNnz4FHU3jUO5vprWdBhle6F4" />
+        <meta-data
+            android:name="com.google.android.libraries.navigation.API_KEY"
+            android:value="AIzaSyBc-VO7IgkNnz4FHU3jUO5vprWdBhle6F4" />
     </application>
 
 </manifest>

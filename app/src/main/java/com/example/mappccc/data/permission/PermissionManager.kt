@@ -1,5 +1,6 @@
-package com.example.mappccc.ui.base
+package com.example.mappccc.data.permission
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import androidx.activity.result.ActivityResultLauncher
@@ -12,28 +13,25 @@ interface PermissionManager {
     /**
      * Checks if one or more permissions have been granted.
      *
-     * @param context The context to use for checking permissions.
      * @param permissions A vararg list of permission strings to check (e.g., `Manifest.permission.CAMERA`).
      * @return `true` if all specified permissions are granted, `false` otherwise.
      */
-    fun hasPermissions(context: Context, vararg permissions: String): Boolean
+    fun hasPermissions(vararg permissions: String): Boolean
 
 
     /**
      * A quick check for foreground location permissions (either fine or coarse).
      *
-     * @param context The context to use for checking location permissions.
      * @return `true` if either fine or coarse location permission is granted, `false` otherwise.
      */
-    fun hasLocationPermissions(context: Context): Boolean
+    fun hasLocationPermissions(): Boolean
 
     /**
      * A quick check for fine (precise) location permission.
      *
-     * @param context The context to use for checking fine location permission.
      * @return `true` if fine location permission is granted, `false` otherwise.
      */
-    fun hasFineLocationPermission(context: Context): Boolean
+    fun hasFineLocationPermission(): Boolean
 
     /**
      * Registers an [ActivityResultLauncher] for requesting a single permission.
@@ -118,12 +116,12 @@ interface PermissionManager {
     )
 
     companion object {
-        const val CAMERA = android.Manifest.permission.CAMERA
-        const val READ_EXTERNAL_STORAGE = android.Manifest.permission.READ_EXTERNAL_STORAGE
-        const val WRITE_EXTERNAL_STORAGE = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-        const val ACCESS_FINE_LOCATION = android.Manifest.permission.ACCESS_FINE_LOCATION
-        const val ACCESS_COARSE_LOCATION = android.Manifest.permission.ACCESS_COARSE_LOCATION
+        const val CAMERA = Manifest.permission.CAMERA
+        const val READ_EXTERNAL_STORAGE = Manifest.permission.READ_EXTERNAL_STORAGE
+        const val WRITE_EXTERNAL_STORAGE = Manifest.permission.WRITE_EXTERNAL_STORAGE
+        const val ACCESS_FINE_LOCATION = Manifest.permission.ACCESS_FINE_LOCATION
+        const val ACCESS_COARSE_LOCATION = Manifest.permission.ACCESS_COARSE_LOCATION
         const val ACCESS_BACKGROUND_LOCATION =
-            android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            Manifest.permission.ACCESS_BACKGROUND_LOCATION
     }
 }

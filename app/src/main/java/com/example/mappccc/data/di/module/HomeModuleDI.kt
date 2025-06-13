@@ -2,22 +2,39 @@ package com.example.mappccc.data.di.module
 
 import com.example.mappccc.data.repository.home.HomeRepository
 import com.example.mappccc.data.repository.home.HomeRepositoryImpl
+import com.example.mappccc.data.repository.location.LocationRepository
+import com.example.mappccc.data.repository.location.LocationRepositoryImpl
+import com.example.mappccc.data.repository.navigation.NavigationRepository
+import com.example.mappccc.data.repository.navigation.NavigationRepositoryImpl
 import com.example.mappccc.data.repository.search.SearchRepository
 import com.example.mappccc.data.repository.search.SearchRepositoryImpl
 import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCase
 import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCaseImpl
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.GetAllLayerMapUseCaseImpl
+import com.example.mappccc.domain.usecase.GetCurrentLocationUseCase
+import com.example.mappccc.domain.usecase.GetCurrentLocationUseCaseImpl
 import com.example.mappccc.domain.usecase.GetDirectionsUseCase
 import com.example.mappccc.domain.usecase.GetDirectionsUseCaseImpl
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCaseImpl
+import com.example.mappccc.domain.usecase.InitNavigationSdkUseCase
+import com.example.mappccc.domain.usecase.InitNavigationSdkUseCaseImpl
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCaseImpl
+import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
+import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCaseImpl
+import com.example.mappccc.domain.usecase.StartNavigationUseCase
+import com.example.mappccc.domain.usecase.StartNavigationUseCaseImpl
+import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
+import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCaseImpl
+import com.example.mappccc.domain.usecase.StopNavigationUseCase
+import com.example.mappccc.domain.usecase.StopNavigationUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
+import javax.inject.Singleton
 
 @Module
 @InstallIn(ViewModelComponent::class)
@@ -57,4 +74,34 @@ abstract class HomeModuleDI {
     abstract fun bindGetDirectionsUseCase(
         getDirectionsUseCaseImpl: GetDirectionsUseCaseImpl
     ): GetDirectionsUseCase
+
+    @Binds
+    abstract fun bindGetCurrentLocationUseCase(
+        getCurrentLocationUseCaseImpl: GetCurrentLocationUseCaseImpl
+    ): GetCurrentLocationUseCase
+
+    @Binds
+    abstract fun bindStartLocationUpdatesUseCase(
+        startLocationUpdatesUseCaseImpl: StartLocationUpdatesUseCaseImpl
+    ): StartLocationUpdatesUseCase
+
+    @Binds
+    abstract fun bindStopLocationUpdatesUseCase(
+        stopLocationUpdatesUseCaseImpl: StopLocationUpdatesUseCaseImpl
+    ): StopLocationUpdatesUseCase
+
+    @Binds
+    abstract fun bindStartNavigationUseCase(
+        startNavigationUseCaseImpl: StartNavigationUseCaseImpl
+    ): StartNavigationUseCase
+
+    @Binds
+    abstract fun bindStopNavigationUseCase(
+        stopNavigationUseCaseImpl: StopNavigationUseCaseImpl
+    ): StopNavigationUseCase
+
+    @Binds
+    abstract fun bindInitNavigationSdkUseCase(
+        initNavigationSdkUseCaseImpl: InitNavigationSdkUseCaseImpl
+    ): InitNavigationSdkUseCase
 }

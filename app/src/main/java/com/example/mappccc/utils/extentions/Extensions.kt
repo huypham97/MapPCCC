@@ -18,6 +18,8 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentTransaction
+import com.example.mappccc.domain.model.Location
+import com.google.android.gms.maps.model.LatLng
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -117,3 +119,5 @@ inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String): T? 
         this.getParcelable(key) as? T
     }
 }
+
+fun LatLng.toLocation(): Location = Location(this.latitude, this.longitude)

@@ -1,4 +1,4 @@
-package com.example.mappccc.ui.base
+package com.example.mappccc.data.permission
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -11,13 +11,15 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PermissionManagerImpl @Inject constructor() : PermissionManager {
+class PermissionManagerImpl @Inject constructor(
+    @ApplicationContext val context: Context
+) : PermissionManager {
     override fun hasPermissions(
-        context: Context,
         vararg permissions: String
     ): Boolean {
         if (permissions.isEmpty()) return true
@@ -26,13 +28,13 @@ class PermissionManagerImpl @Inject constructor() : PermissionManager {
         }
     }
 
-    override fun hasLocationPermissions(context: Context): Boolean {
-        return hasPermissions(context, PermissionManager.ACCESS_FINE_LOCATION) ||
-                hasPermissions(context, PermissionManager.ACCESS_COARSE_LOCATION)
+    override fun hasLocationPermissions(): Boolean {
+        return hasPermissions(PermissionManager.ACCESS_FINE_LOCATION) ||
+                hasPermissions(PermissionManager.ACCESS_COARSE_LOCATION)
     }
 
-    override fun hasFineLocationPermission(context: Context): Boolean {
-        return hasPermissions(context, PermissionManager.ACCESS_FINE_LOCATION)
+    override fun hasFineLocationPermission(): Boolean {
+        return hasPermissions(PermissionManager.ACCESS_FINE_LOCATION)
     }
 
     override fun registerForSinglePermission(
