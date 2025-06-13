@@ -2,7 +2,6 @@ package com.example.mappccc.data.permission
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
 import androidx.activity.result.ActivityResultLauncher
 import androidx.fragment.app.Fragment
 import com.example.mappccc.R

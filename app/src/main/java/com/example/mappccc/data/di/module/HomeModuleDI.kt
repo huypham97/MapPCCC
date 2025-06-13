@@ -2,10 +2,6 @@ package com.example.mappccc.data.di.module
 
 import com.example.mappccc.data.repository.home.HomeRepository
 import com.example.mappccc.data.repository.home.HomeRepositoryImpl
-import com.example.mappccc.data.repository.location.LocationRepository
-import com.example.mappccc.data.repository.location.LocationRepositoryImpl
-import com.example.mappccc.data.repository.navigation.NavigationRepository
-import com.example.mappccc.data.repository.navigation.NavigationRepositoryImpl
 import com.example.mappccc.data.repository.search.SearchRepository
 import com.example.mappccc.data.repository.search.SearchRepositoryImpl
 import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCase
@@ -34,7 +30,6 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
-import javax.inject.Singleton
 
 @Module
 @InstallIn(ViewModelComponent::class)

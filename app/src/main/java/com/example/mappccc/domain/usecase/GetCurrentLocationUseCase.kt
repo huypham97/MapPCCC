@@ -3,7 +3,6 @@ package com.example.mappccc.domain.usecase
 import com.example.mappccc.data.di.qualifier.IoDispatcher
 import com.example.mappccc.data.repository.location.LocationRepository
 import com.example.mappccc.domain.base.BaseUseCase
-import com.example.mappccc.domain.entities.LocationDomainEntity
 import com.example.mappccc.domain.model.Location
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject

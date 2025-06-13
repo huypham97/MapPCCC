@@ -8,9 +8,7 @@ import com.example.mappccc.domain.model.Location
 import com.example.mappccc.domain.model.Route
 import com.example.mappccc.domain.usecase.GetDirectionsUseCase.Params
 import com.example.mappccc.domain.utilities.PolylineDecoder
-import com.example.mappccc.ui.home.model.DirectionsResult
 import com.example.mappccc.utils.Logger
-import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
 import com.example.mappccc.utils.extentions.TAG
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
