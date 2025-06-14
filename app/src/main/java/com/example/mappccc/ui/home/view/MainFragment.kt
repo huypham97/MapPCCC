@@ -20,7 +20,16 @@ import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.base.showSuccessNotification
 import com.example.mappccc.ui.base.showWarningNotification
+import com.example.mappccc.ui.common.BottomSheetBuilder
+import com.example.mappccc.ui.common.BottomSheetController
+import com.example.mappccc.ui.common.FilterDropdownHelper
+import com.example.mappccc.ui.common.MapMarkerManager
+import com.example.mappccc.ui.common.NavigationManager
+import com.example.mappccc.ui.common.WaypointData
 import com.example.mappccc.ui.custom.HorizontalSpacingItemDecoration
+import com.example.mappccc.ui.detail_filter_marker.view.DetailFilterMarkerBottomSheetFragment
+import com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetFragment
+import com.example.mappccc.ui.direction.DirectionBottomSheetFragment
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
 import com.example.mappccc.ui.home.model.MapConfig
@@ -36,8 +45,10 @@ import com.example.mappccc.utils.system.ScreenUtils
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
 import com.google.android.libraries.navigation.Navigator
+import com.google.android.libraries.navigation.TimeAndDistance
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.min
@@ -126,6 +137,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             },
             BottomSheetType.DETAIL_FIRE_POINT to { bundle: Bundle? ->
                 DetailFirePointBottomSheetFragment().apply { arguments = bundle }
+            },
+            BottomSheetType.DIRECTION to { bundle: Bundle? ->
+                DirectionBottomSheetFragment().apply { arguments = bundle }
             }
         )
 
@@ -272,9 +286,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                             "Showing ${layerState.points.size} points for layer: $layerTypeId"
                         )
                         mapMarkerManager.showPointsForLayer(
+                            googleMap = googleMap,
                             layerTypeId = layerTypeId,
                             points = layerState.points,
-                            googleMap = googleMap,
                         )
                     }
 
@@ -334,12 +348,50 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
 
                 is MainEvent.DirectToCurrentLocationEvent -> {
+                    showLoading()
                     event.latLng?.let {
+                        viewModel.updateUiState { copy(currentDestination = it) }
                         navigationManager.navigateToDestination(WaypointData(latLng = it), this)
                     }
                 }
             }
         }
+    }
+
+    override fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds?) {
+        super.onRouteReady(timesAndDistances, bounds)
+        hideLoading()
+        showDirectBottomSheetFragment(
+            timesAndDistances,
+            DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
+        )
+    }
+
+    override fun onRouteError(error: NavigationManager.NavigationError, message: String) {
+        super.onRouteError(error, message)
+        hideLoading()
+        hideBottomSheet()
+    }
+
+    private fun showDirectBottomSheetFragment(
+        timesAndDistances: List<TimeAndDistance>,
+        type: String,
+    ) {
+        // Hide any existing bottom sheet first
+        viewModel.updateUiState {
+            copy(
+                currentRouteDistance = timesAndDistances.first().meters,
+                currentRouteDuration = timesAndDistances.first().seconds,
+            )
+        }
+        val bundle = Bundle().apply {
+            putString(
+                DirectionBottomSheetFragment.DIRECTION_KEY,
+                type,
+            )
+        }
+        bottomSheetController.hide()
+        bottomSheetController.show(BottomSheetType.DIRECTION, bundle)
     }
 
     private fun addFirePointAtSpecificLocation(lng: LatLng?) {
@@ -555,18 +607,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         // TODO("Not yet implemented")
     }
 
-    override fun onRouteChanged(currentWaypoint: String) {
-        // TODO("Not yet implemented")
+    override fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {
+        viewModel.updateUiState {
+            copy(
+                currentRouteDuration = duration,
+                currentRouteDistance = distance,
+            )
+        }
     }
 
     override fun onRemainingTimeOrDistanceChanged() {
-        // TODO("Not yet implemented")
-    }
-
-    override fun onRouteError(
-        error: NavigationManager.NavigationError,
-        message: String
-    ) {
         // TODO("Not yet implemented")
     }
 

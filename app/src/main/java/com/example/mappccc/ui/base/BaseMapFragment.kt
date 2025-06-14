@@ -16,9 +16,9 @@ import com.example.mappccc.data.permission.PermissionManager
 import com.example.mappccc.domain.model.Location
 import com.example.mappccc.domain.model.NavigationState
 import com.example.mappccc.domain.model.Route
+import com.example.mappccc.ui.common.NavigationManager
 import com.example.mappccc.ui.home.model.MapConfig
 import com.example.mappccc.ui.home.view.MainActivity
-import com.example.mappccc.ui.home.view.NavigationManager
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -217,6 +217,10 @@ abstract class BaseMapFragment<B : ViewDataBinding>
             DURATION_1500,
             null,
         )
+    }
+
+    override fun onRouteError(error: NavigationManager.NavigationError, message: String) {
+        getRouterManager()?.showErrorNotification(getString(R.string.notify_cannot_find_direction))
     }
 
     private fun handleMapEvent(event: MapEvent) {

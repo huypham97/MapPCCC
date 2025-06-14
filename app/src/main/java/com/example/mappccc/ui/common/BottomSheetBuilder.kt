@@ -1,8 +1,7 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.common
 
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.LinearLayout
 import androidx.fragment.app.FragmentManager

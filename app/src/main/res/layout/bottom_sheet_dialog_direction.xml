@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_white_round_top_corner"
+        android:clickable="true"
+        android:elevation="@dimen/et_dimen_8"
+        android:focusable="true"
+        android:paddingBottom="@dimen/et_dimen_34"
+        android:translationZ="@dimen/et_dimen_4">
+
+        <!-- Handle bar -->
+        <ImageView
+            android:id="@+id/iv_handle_bar"
+            android:layout_width="53dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:scaleType="center"
+            android:src="@drawable/ic_line"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Title and Close button -->
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:layout_marginEnd="@dimen/et_dimen_8"
+            android:fontFamily="@font/roboto_bold"
+            android:text="@string/text_direction"
+            android:textColor="@color/color_1d2939"
+            android:textSize="@dimen/et_text_size_20"
+            app:layout_constraintEnd_toStartOf="@+id/iv_close"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <ImageView
+            android:id="@+id/iv_close"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/et_dimen_16"
+            android:layout_marginEnd="@dimen/et_dimen_24"
+            android:background="?attr/actionBarItemBackground"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close_gray"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+
+        <!-- Current location -->
+        <LinearLayout
+            android:id="@+id/ll_current_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_24"
+            android:background="@drawable/bg_gray_round_corner"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/et_dimen_10"
+            android:paddingVertical="@dimen/et_dimen_8"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_title">
+
+            <ImageView
+                android:layout_width="@dimen/et_dimen_20"
+                android:layout_height="@dimen/et_dimen_20"
+                android:layout_marginEnd="@dimen/et_dimen_12"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_current_location" />
+
+            <TextView
+                android:id="@+id/tv_current_location"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_medium"
+                android:text="Vị trí hiện tại"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_14" />
+        </LinearLayout>
+
+        <!-- Coordinates -->
+        <LinearLayout
+            android:id="@+id/ll_coordinates"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_8"
+            android:background="@drawable/bg_gray_round_corner"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/et_dimen_10"
+            android:paddingVertical="@dimen/et_dimen_8"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_current_location">
+
+            <ImageView
+                android:layout_width="@dimen/et_dimen_20"
+                android:layout_height="@dimen/et_dimen_20"
+                android:layout_marginEnd="@dimen/et_dimen_12"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_location_pin_red" />
+
+            <TextView
+                android:id="@+id/tv_coordinates"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_medium"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_14"
+                tools:text="20.951683, 106.320157" />
+        </LinearLayout>
+
+        <!-- Route info -->
+        <LinearLayout
+            android:id="@+id/ll_route_info"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_12"
+            android:layout_marginEnd="@dimen/et_dimen_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_coordinates">
+
+            <TextView
+                android:id="@+id/tv_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_semi_bold"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_18"
+                tools:text="6 phút" />
+
+            <TextView
+                android:id="@+id/tv_distance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/inter_18pt_semi_bold"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_18"
+                tools:text="(2,7 km)" />
+
+        </LinearLayout>
+
+        <!-- Start navigation button -->
+        <LinearLayout
+            android:id="@+id/btn_start_navigation"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/et_dimen_48"
+            android:layout_marginHorizontal="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_20"
+            android:background="@drawable/bg_007aff_corner_8"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_route_info">
+
+            <ImageView
+                android:layout_width="@dimen/et_dimen_24"
+                android:layout_height="@dimen/et_dimen_24"
+                android:layout_marginVertical="@dimen/et_dimen_12"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_navigation_arrow" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_8"
+                android:fontFamily="@font/roboto_medium"
+                android:text="@string/text_begin"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/et_text_size_16" />
+        </LinearLayout>
+
+        <androidx.constraintlayout.widget.Group
+            android:id="@+id/group_direct_to_my_location"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="visible"
+            app:constraint_referenced_ids="ll_current_location, ll_coordinates, ll_route_info, btn_start_navigation" />
+
+        <androidx.constraintlayout.widget.Group
+            android:id="@+id/group_direct_to_fire_place"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:constraint_referenced_ids="ll_route_distance_fire_place, ll_route_duration_fire_place" />
+
+        <LinearLayout
+            android:id="@+id/ll_route_distance_fire_place"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_24"
+            android:layout_marginEnd="@dimen/et_dimen_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_title">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_regular"
+                android:text="Khoảng cách ước tính:"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_16" />
+
+            <TextView
+                android:id="@+id/tv_distance_fire_place"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/inter_18pt_bold"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_16"
+                tools:text="2,7 km" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ll_route_duration_fire_place"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/et_dimen_16"
+            android:layout_marginTop="@dimen/et_dimen_4"
+            android:layout_marginEnd="@dimen/et_dimen_16"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/ll_route_distance_fire_place">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_regular"
+                android:text="Thời gian ước tính:"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_16" />
+
+            <TextView
+                android:id="@+id/tv_duration_fire_place"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/et_dimen_4"
+                android:fontFamily="@font/inter_18pt_bold"
+                android:textColor="@color/black"
+                android:textSize="@dimen/et_text_size_16"
+                tools:text="1 giờ 46 phút" />
+
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</layout>

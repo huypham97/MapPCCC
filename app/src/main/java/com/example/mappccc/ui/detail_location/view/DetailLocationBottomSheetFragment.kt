@@ -1,4 +1,4 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.detail_location.view
 
 import android.os.Bundle
 import androidx.fragment.app.activityViewModels
@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogFragmentDetailLocationBinding
 import com.example.mappccc.ui.base.BaseFragment
+import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener

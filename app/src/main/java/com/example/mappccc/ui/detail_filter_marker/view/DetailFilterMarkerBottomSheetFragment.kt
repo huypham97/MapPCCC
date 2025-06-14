@@ -1,4 +1,4 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.detail_filter_marker.view
 
 import android.os.Bundle
 import androidx.lifecycle.LifecycleOwner
@@ -6,6 +6,7 @@ import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogFragmentDetailFilterMarkerBinding
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.base.BaseFragment
+import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.utils.extentions.getParcelableCompat
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import dagger.hilt.android.AndroidEntryPoint

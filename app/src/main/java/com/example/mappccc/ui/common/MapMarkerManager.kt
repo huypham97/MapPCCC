@@ -1,4 +1,4 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.common
 
 import android.content.Context
 import android.location.Location
@@ -146,7 +146,7 @@ class MapMarkerManager(
             val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
 
             val markerKey =
-                generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.name}")
+                generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.id}")
 
             val markerOptions = MarkerOptions()
                 .position(latLng)

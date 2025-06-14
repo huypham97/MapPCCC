@@ -40,6 +40,9 @@ data class MainViewState(
     val isLoading: Boolean = false,
     val layerStates: Map<String, LayerState> = emptyMap(),
     val route: Route? = null,
+    val currentDestination: LatLng? = null,
+    val currentRouteDuration: Int = -1,
+    val currentRouteDistance: Int = -1,
 )
 
 sealed class MainEvent {

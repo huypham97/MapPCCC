@@ -1,4 +1,4 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.common
 
 import android.Manifest
 import android.R.id.message
@@ -398,7 +398,22 @@ class NavigationManager private constructor() {
             routeChangedListener = Navigator.RouteChangedListener {
                 val currentWaypoint =
                     nav.currentRouteSegment?.destinationWaypoint?.title ?: "Unknown"
-                navigationCallback?.onRouteChanged(currentWaypoint)
+                val timeAndDistanceList = nav.timeAndDistanceList
+                if (timeAndDistanceList.isNotEmpty()) {
+                    val firstTimeAndDistance = timeAndDistanceList.first()
+                    navigationCallback?.onRouteChanged(
+                        currentWaypoint = currentWaypoint,
+                        duration = firstTimeAndDistance.seconds,
+                        distance = firstTimeAndDistance.meters,
+                    )
+                } else {
+                    Log.w(TAG, "TimeAndDistanceList is empty, using default values")
+                    navigationCallback?.onRouteChanged(
+                        currentWaypoint = currentWaypoint,
+                        duration = 0,
+                        distance = 0,
+                    )
+                }
             }
             nav.addRouteChangedListener(routeChangedListener)
 
@@ -410,6 +425,9 @@ class NavigationManager private constructor() {
             nav.addRemainingTimeOrDistanceChangedListener(
                 60, 100, remainingTimeOrDistanceChangedListener
             )
+            Navigator.ReroutingListener {
+                Log.d(TAG, "Rerouting triggered")
+            }
 
             // Location listener
             setupLocationListener()
@@ -603,7 +621,7 @@ class NavigationManager private constructor() {
         fun onNavigatorReady(navigator: Navigator)
         fun onError(error: NavigationError, message: String)
         fun onArrival(waypointTitle: String, isFinalDestination: Boolean)
-        fun onRouteChanged(currentWaypoint: String)
+        fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int)
         fun onRemainingTimeOrDistanceChanged()
         fun onNavigationStopped()
     }

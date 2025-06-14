@@ -7,7 +7,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_white_round_top_corner"
+        android:clickable="true"
         android:elevation="@dimen/et_dimen_8"
+        android:focusable="true"
         android:orientation="vertical"
         android:translationZ="@dimen/et_dimen_4">
 

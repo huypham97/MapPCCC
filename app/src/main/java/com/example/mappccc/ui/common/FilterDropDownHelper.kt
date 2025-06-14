@@ -1,7 +1,8 @@
-package com.example.mappccc.ui.home.view
+package com.example.mappccc.ui.common
 
 import android.content.Context
 import android.graphics.Rect
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mappccc.databinding.ItemFilterDropdownBinding
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
+import com.example.mappccc.ui.home.view.FilterDropdownAdapter
 
 class FilterDropdownHelper(
     private val context: Context,
@@ -116,13 +118,13 @@ class FilterDropdownHelper(
         val xPos = anchorRect.left
         val yPos = anchorRect.bottom + 16
 
-        android.util.Log.d("Dropdown", "Popup size: ${popup.width} x ${popup.height}")
-        android.util.Log.d("Dropdown", "Measured size: $measuredWidth x $measuredHeight")
+        Log.d("Dropdown", "Popup size: ${popup.width} x ${popup.height}")
+        Log.d("Dropdown", "Measured size: $measuredWidth x $measuredHeight")
 
         try {
             popup.showAtLocation(anchorView, Gravity.NO_GRAVITY, xPos, yPos)
         } catch (e: Exception) {
-            android.util.Log.e("Dropdown", "Error showing popup", e)
+            Log.e("Dropdown", "Error showing popup", e)
             popup.showAsDropDown(anchorView, 0, 16)
         }
     }

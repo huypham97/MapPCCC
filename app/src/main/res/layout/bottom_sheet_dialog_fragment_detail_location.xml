@@ -7,7 +7,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_white_round_top_corner"
+        android:clickable="true"
         android:elevation="@dimen/et_dimen_8"
+        android:focusable="true"
         android:orientation="vertical"
         android:translationZ="@dimen/et_dimen_4">
 
@@ -28,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/et_dimen_16"
             android:layout_marginTop="@dimen/et_dimen_30"
-            android:fontFamily="@font/roboto_medium"
+            android:fontFamily="@font/roboto_bold"
             android:textColor="@color/color_1d2939"
             android:textSize="@dimen/et_text_size_20"
             app:layout_constraintEnd_toStartOf="@+id/iv_close"
@@ -133,7 +135,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/roboto_regular"
-                    android:text="@string/text_fire_mark"
+                    android:text="@string/title_mark_fire"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="@dimen/et_text_size_14" />

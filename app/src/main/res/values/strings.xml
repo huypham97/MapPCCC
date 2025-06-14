@@ -23,7 +23,6 @@
     <string name="text_search_hint">Tìm kiếm</string>
     <string name="text_search_results">Kết quả tìm kiếm</string>
     <string name="text_sign">Chỉ đường</string>
-    <string name="text_fire_mark">Đánh dấu đám cháy</string>
     <string name="title_pinned_locate">Địa điểm đã ghim</string>
     <string name="title_map_type">Loại bản đồ</string>
     <string name="text_map_type_normal">Mặc định</string>
@@ -38,15 +37,20 @@
     <string name="text_fire_hydrant">Trụ cứu hỏa</string>
     <string name="text_police_firefighting">Đội PCCC</string>
     <string name="text_vehicle">Phương tiện</string>
+    <string name="text_direction">Chỉ đường</string>
+    <string name="text_yes">Có</string>
+    <string name="text_no">Không</string>
+    <string name="text_begin">Bắt đầu</string>
+    <string name="text_resource">Nguồn lực</string>
+    <string name="text_extinguished">Đã dập tắt</string>
+    <string name="text_duration">%s</string>
+    <string name="text_distance">(%s)</string>
 
     <string name="notify_cannot_determine_current_location">Không thể xác định vị trí hiện tại!</string>
     <string name="notify_remove_old_fire_point">Vui lòng đánh dấu điểm hỏa hoạn cũ đã được dập đám cháy trước khi thêm điểm mới</string>
     <string name="notify_marked_burning_point">Đã đánh dấu điểm cháy</string>
     <string name="notify_cannot_add_more">Không thể thêm điểm cháy</string>
-    <string name="text_resource">Nguồn lực</string>
-    <string name="text_extinguished">Đã dập tắt</string>
-    <string name="text_yes">Có</string>
-    <string name="text_no">Không</string>
+    <string name="notify_cannot_find_direction">Không tìm thấy đường đi</string>
 
     <string name="message_mark_string">Bạn có muốn đánh dấu đây là đám cháy?</string>
     <string name="permission_location_dialog_title">Location Permission Needed</string>

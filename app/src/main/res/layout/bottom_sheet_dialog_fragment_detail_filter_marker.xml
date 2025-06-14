@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_white_round_top_corner"
+        android:clickable="true"
         android:elevation="@dimen/et_dimen_8"
+        android:focusable="true"
         android:paddingBottom="@dimen/et_dimen_24"
         android:translationZ="@dimen/et_dimen_4">
 
@@ -28,13 +31,13 @@
             android:layout_marginStart="@dimen/et_dimen_16"
             android:layout_marginTop="@dimen/et_dimen_16"
             android:layout_marginEnd="@dimen/et_dimen_8"
-            android:fontFamily="@font/roboto_medium"
-            android:text="Trụ 159"
+            android:fontFamily="@font/roboto_bold"
             android:textColor="@color/color_1d2939"
             android:textSize="@dimen/et_text_size_20"
             app:layout_constraintEnd_toStartOf="@+id/iv_close"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar" />
+            app:layout_constraintTop_toBottomOf="@id/iv_handle_bar"
+            tools:text="Trụ 159" />
 
         <ImageView
             android:id="@+id/iv_close"
@@ -165,8 +168,8 @@
             <ImageView
                 android:layout_width="@dimen/et_dimen_24"
                 android:layout_height="@dimen/et_dimen_24"
-                android:scaleType="centerInside"
                 android:layout_marginVertical="@dimen/et_dimen_12"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_arrow_sign" />
 
             <TextView
@@ -197,8 +200,8 @@
             <ImageView
                 android:layout_width="@dimen/et_dimen_24"
                 android:layout_height="@dimen/et_dimen_24"
-                android:scaleType="centerInside"
                 android:layout_marginVertical="@dimen/et_dimen_12"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_arrow_sign" />
 
             <TextView
