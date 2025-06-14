@@ -104,22 +104,6 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
         }
     }
 
-    private fun convertToMin(second: Int?): Int {
-        return if (second != null) {
-            return second / 60
-        } else {
-            0
-        }
-    }
-
-    private fun convertToKm(meter: Int?): Float {
-        return if (meter != null) {
-            return meter.toFloat() / 1000
-        } else {
-            0F
-        }
-    }
-
     companion object {
         const val DIRECTION_KEY = "DIRECTION_KEY"
         const val DIRECT_FROM_CURRENT_LOCATION_TYPE = "DIRECT_FROM_CURRENT_LOCATION_TYPE"
