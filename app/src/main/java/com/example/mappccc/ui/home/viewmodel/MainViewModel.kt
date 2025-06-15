@@ -16,6 +16,7 @@ import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
 import com.example.mappccc.domain.usecase.StartNavigationUseCase
 import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
 import com.example.mappccc.ui.base.BaseMapViewModel
+import com.example.mappccc.ui.home.model.DirectionsResult
 import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
@@ -40,13 +41,14 @@ data class MainViewState(
     val isLoading: Boolean = false,
     val layerStates: Map<String, LayerState> = emptyMap(),
     val route: Route? = null,
-    val currentDestination: LatLng? = null,
-    val currentRouteDuration: Int = -1,
-    val currentRouteDistance: Int = -1,
+    val currentRoute: DirectionsResult = DirectionsResult(),
 )
 
 sealed class MainEvent {
-    data class SelectLocationEvent(val location: LocationSuggestionDomainEntity) : MainEvent()
+    data class SelectLocationEvent(
+        val isFromSearchBar: Boolean,
+        val location: LocationSuggestionDomainEntity,
+    ) : MainEvent()
 
     object AddFirePointAtCurrentLocationEvent : MainEvent()
 
@@ -55,6 +57,10 @@ sealed class MainEvent {
     data class DirectToCurrentLocationEvent(val latLng: LatLng?) : MainEvent()
 
     data class AddFirePointAtSelectedLocationEvent(val latLng: LatLng?) : MainEvent()
+
+    data class ShowMarkFirePlaceDialogEvent(val latLng: LatLng?) : MainEvent()
+
+    data class ConfirmAddFirePointEvent(val latLng: LatLng?) : MainEvent()
 }
 
 @HiltViewModel
@@ -205,13 +211,13 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun goToSearchScreen() {
+    fun goToSearchScreen(isFromSearchBar: Boolean) {
         viewModelScope.launch {
             mainRouter.goToSearchScreen(SEARCH_SCREEN_KEY).let { bundle ->
                 val result: LocationSuggestionDomainEntity? =
                     bundle.getParcelableCompat(SEARCH_RESULT_KEY)
                 Logger.d(this@MainViewModel.TAG, "Search result: $result")
-                emitEvent(MainEvent.SelectLocationEvent(result ?: return@launch))
+                emitEvent(MainEvent.SelectLocationEvent(isFromSearchBar, result ?: return@launch))
             }
         }
     }
@@ -238,6 +244,31 @@ class MainViewModel @Inject constructor(
                 },
             )
         }
+    }
+
+    fun handleAddFirePointAtSelectedLocation(latLng: LatLng?, hasFirePointMarker: Boolean) {
+        if (hasFirePointMarker) {
+            mainRouter.showWarningNotification()
+        } else {
+            emitEvent(MainEvent.ShowMarkFirePlaceDialogEvent(latLng))
+        }
+    }
+
+    fun showMarkFirePlaceDialogForLocation(latLng: LatLng?) {
+        mainRouter.showMarkFirePlaceDialog(
+            onPositiveClick = {
+                emitEvent(MainEvent.ConfirmAddFirePointEvent(latLng))
+                // Auto-enable fire hydrant layer if not already enabled
+                val fireHydrantType =
+                    _uiState.value.filterChips.find { it is LayerTypeDomainEntity.FireHydrant }
+                if (fireHydrantType != null && !isLayerEnabled(fireHydrantType)) {
+                    emitEvent(MainEvent.ToggleFireHydrantEvent)
+                }
+            },
+            onNegativeClick = {
+                // do nothing
+            },
+        )
     }
 
     fun calculateRouteAndNavigate(origin: LatLng?, destination: LatLng?) {

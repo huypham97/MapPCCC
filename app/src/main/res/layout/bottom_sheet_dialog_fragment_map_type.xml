@@ -73,7 +73,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -89,12 +89,13 @@
                         android:src="@drawable/ic_map_type_normal" />
 
                     <TextView
+                        android:id="@+id/tv_map_type_normal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/et_dimen_8"
                         android:fontFamily="@font/roboto_medium"
                         android:text="@string/text_map_type_normal"
-                        android:textColor="@color/color_007aff"
+                        android:textColor="@color/button_map_type_text"
                         android:textSize="@dimen/et_text_size_14" />
 
                 </LinearLayout>
@@ -105,7 +106,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -121,12 +122,13 @@
                         android:src="@drawable/ic_map_type_satellite" />
 
                     <TextView
+                        android:id="@+id/tv_map_type_satellite"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/et_dimen_8"
                         android:fontFamily="@font/roboto_medium"
                         android:text="@string/text_map_type_satellite"
-                        android:textColor="@color/color_475467"
+                        android:textColor="@color/button_map_type_text"
                         android:textSize="@dimen/et_text_size_14" />
 
                 </LinearLayout>

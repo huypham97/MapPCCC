@@ -121,3 +121,5 @@ inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String): T? 
 }
 
 fun LatLng.toLocation(): Location = Location(this.latitude, this.longitude)
+
+fun Double?.orNull(): Double = this ?: 0.0

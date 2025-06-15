@@ -337,6 +337,10 @@ class MapMarkerManager(
 
     fun hasFirePointMarker(): Boolean = firePointMarkerId != null
 
+    fun removeSelectedLocationMarker() {
+        selectedLocationMarkerId?.let { removeMarkerByKey(it) }
+    }
+
     /**
      * Utility methods for getting marker information
      */

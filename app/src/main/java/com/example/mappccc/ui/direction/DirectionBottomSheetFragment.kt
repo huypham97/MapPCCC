@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.direction
 
+import android.R.attr.duration
 import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
@@ -8,6 +9,7 @@ import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogDirectionBinding
 import com.example.mappccc.ui.base.BaseFragment
 import com.example.mappccc.ui.home.view.MainFragment
+import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
 import com.example.mappccc.utils.StringUtils.toFormattedDurationMin
@@ -59,6 +61,10 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
         binding.btnStartNavigation.setOnSafeClickListener {
             // start navigate mode demo
         }
+
+        binding.llCoordinates.setOnSafeClickListener {
+            mainViewModel.goToSearchScreen(isFromSearchBar = false)
+        }
     }
 
     override fun initObserver() {
@@ -66,7 +72,7 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
         mainViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
-            mapper = { it.currentDestination },
+            mapper = { it.currentRoute.destination },
         ) { destination ->
             binding.tvCoordinates.text = getString(
                 R.string.text_lat_long,
@@ -77,7 +83,7 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
         mainViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
-            mapper = { it.currentRouteDuration },
+            mapper = { it.currentRoute.duration },
         ) { duration ->
             binding.tvDuration.text = getString(
                 R.string.text_duration,
@@ -91,7 +97,7 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
         mainViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
-            mapper = { it.currentRouteDistance },
+            mapper = { it.currentRoute.distance },
         ) { distance ->
             binding.tvDistance.text = getString(
                 R.string.text_distance,

@@ -70,14 +70,24 @@ class MapTypeBottomSheetFragment :
     private fun updateStrokeSelection(selectedMapType: Int) {
         when (selectedMapType) {
             GoogleMap.MAP_TYPE_NORMAL -> {
-                binding.ivMapTypeNormal.isSelected = true
-                binding.ivMapTypeSatellite.isSelected = false
+                mapNormalSelector(true)
+                mapSatelliteSelector(false)
             }
 
             GoogleMap.MAP_TYPE_SATELLITE -> {
-                binding.ivMapTypeNormal.isSelected = false
-                binding.ivMapTypeSatellite.isSelected = true
+                mapNormalSelector(false)
+                mapSatelliteSelector(true)
             }
         }
+    }
+
+    private fun mapNormalSelector(isSelect: Boolean) {
+        binding.ivMapTypeNormal.isSelected = isSelect
+        binding.tvMapTypeNormal.isSelected = isSelect
+    }
+
+    private fun mapSatelliteSelector(isSelect: Boolean) {
+        binding.ivMapTypeSatellite.isSelected = isSelect
+        binding.tvMapTypeSatellite.isSelected = isSelect
     }
 }

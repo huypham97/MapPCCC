@@ -41,6 +41,7 @@ import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.observe
 import com.example.mappccc.utils.extentions.observeEvent
+import com.example.mappccc.utils.extentions.orNull
 import com.example.mappccc.utils.system.ScreenUtils
 import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
@@ -305,6 +306,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         viewModel.uiEvent.observeEvent(viewLifecycleOwner) { event ->
             when (event) {
                 is MainEvent.SelectLocationEvent -> {
+                    if (!event.isFromSearchBar) {
+                        val latLng = LatLng(
+                            event.location.latitude.orNull(),
+                            event.location.longitude.orNull(),
+                        )
+                        navigationManager.navigateToDestination(WaypointData(latLng = latLng), this)
+                        return@observeEvent
+                    }
                     if (event.location.latitude != null && event.location.longitude != null) {
                         val location = LatLng(event.location.latitude, event.location.longitude)
                         moveToLocation(location)
@@ -344,15 +353,26 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
 
                 is MainEvent.AddFirePointAtSelectedLocationEvent -> {
-                    addFirePointAtSpecificLocation(event.latLng)
+                    viewModel.handleAddFirePointAtSelectedLocation(
+                        event.latLng,
+                        hasFirePointMarker()
+                    )
                 }
 
                 is MainEvent.DirectToCurrentLocationEvent -> {
                     showLoading()
                     event.latLng?.let {
-                        viewModel.updateUiState { copy(currentDestination = it) }
+                        viewModel.updateUiState { copy(currentRoute = currentRoute.copy(destination = it)) }
                         navigationManager.navigateToDestination(WaypointData(latLng = it), this)
                     }
+                }
+
+                is MainEvent.ShowMarkFirePlaceDialogEvent -> {
+                    viewModel.showMarkFirePlaceDialogForLocation(event.latLng)
+                }
+
+                is MainEvent.ConfirmAddFirePointEvent -> {
+                    addFirePointAtSpecificLocation(event.latLng)
                 }
             }
         }
@@ -361,6 +381,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     override fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds?) {
         super.onRouteReady(timesAndDistances, bounds)
         hideLoading()
+        mapMarkerManager.removeSelectedLocationMarker()
         showDirectBottomSheetFragment(
             timesAndDistances,
             DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
@@ -380,8 +401,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         // Hide any existing bottom sheet first
         viewModel.updateUiState {
             copy(
-                currentRouteDistance = timesAndDistances.first().meters,
-                currentRouteDuration = timesAndDistances.first().seconds,
+                currentRoute = currentRoute.copy(
+                    distance = timesAndDistances.first().meters,
+                    duration = timesAndDistances.first().seconds,
+                ),
             )
         }
         val bundle = Bundle().apply {
@@ -423,7 +446,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         binding.rlSearchContainer.setOnSafeClickListener {
             bottomSheetController.hide()
-            viewModel.goToSearchScreen()
+            viewModel.goToSearchScreen(isFromSearchBar = true)
         }
 
         binding.btnLayerStack.setOnSafeClickListener {
@@ -610,8 +633,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     override fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {
         viewModel.updateUiState {
             copy(
-                currentRouteDuration = duration,
-                currentRouteDistance = distance,
+                currentRoute = currentRoute.copy(
+                    distance = distance,
+                    duration = duration,
+                ),
             )
         }
     }

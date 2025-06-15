@@ -323,7 +323,7 @@ class BottomSheetController internal constructor(
     }
 
     /**
-     * Ẩn Bottom Sheet
+     * Ẩn Bottom Sheet - fragment sẽ được destroy khi collapse hoàn toàn
      */
     fun hide() {
         bottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN

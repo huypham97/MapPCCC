@@ -7,8 +7,8 @@ import kotlinx.parcelize.Parcelize
 
 @Parcelize
 data class DirectionsResult(
-    val destination: LatLng?,
-    val distance: Int,
-    val duration: Int,
+    val destination: LatLng? = null,
+    val distance: Int = -1,
+    val duration: Int = -1,
     val type: String = DIRECT_FROM_CURRENT_LOCATION_TYPE,
 ) : Parcelable

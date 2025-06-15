@@ -10,6 +10,7 @@ import com.example.mappccc.domain.usecase.GetDirectionsUseCase.Params
 import com.example.mappccc.domain.utilities.PolylineDecoder
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
+import com.example.mappccc.utils.extentions.orNull
 import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Inject
 
@@ -45,7 +46,7 @@ class GetDirectionsUseCaseImpl @Inject constructor(
             return Route(
                 points = polylineDecoder.decode(route.polyline?.encodedPolyline.toString())
                     .map { Location(it.latitude, it.longitude) },
-                distance = route.distanceMeters?.toDouble() ?: 0.0,
+                distance = route.distanceMeters?.toDouble().orNull(),
                 duration = 0L,
             )
         } else {
