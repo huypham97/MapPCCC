@@ -7,12 +7,12 @@ import com.example.mappccc.databinding.ItemDropdownOptionBinding
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.ui.base.BaseAdapter
 import com.example.mappccc.ui.base.BaseViewHolder
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class FilterDropdownAdapter :
     BaseAdapter<ItemDropdownOptionBinding, LayerLevel2TypeDomainEntity>() {
 
-    // Lambda để check trạng thái enabled và có data của subtype
+    // Lambda to check the enabled state and data of the subtype
     var isSubTypeEnabledWithData: ((LayerLevel2TypeDomainEntity) -> Boolean)? = null
 
     override fun getLayoutIdForViewType(viewType: Int): Int = R.layout.item_dropdown_option

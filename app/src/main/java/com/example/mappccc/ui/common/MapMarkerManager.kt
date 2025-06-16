@@ -28,8 +28,11 @@ class MapMarkerManager(
     private val allMarkers = mutableMapOf<String, MarkerInfo>()
 
     // Quick access maps for efficient lookups
-    private val layerMarkers =
-        mutableMapOf<String, MutableSet<String>>()
+    private val layerMarkers = mutableMapOf<String, MutableSet<String>>()
+
+    // Track points by their unique combination of id, lat, lng per layer
+    private val layerPointTracking = mutableMapOf<String, MutableSet<String>>()
+
     private var selectedLayerMarkerId: String? = null
     private var selectedLocationMarkerId: String? = null
     private var firePointMarkerId: String? = null
@@ -46,8 +49,76 @@ class MapMarkerManager(
     /**
      * Generates unique marker key
      */
-    private fun generateMarkerKey(type: MarkerType, identifier: String = ""): String {
-        return "${type.tag}_${identifier}_${System.currentTimeMillis()}"
+    private fun generateMarkerKey(
+        type: MarkerType,
+        identifier: String = "",
+        pointId: Int? = null,
+    ): String {
+        return when (type) {
+            MarkerType.LAYER_POINT -> {
+                "${type.tag}_${identifier}_${pointId ?: System.currentTimeMillis()}"
+            }
+            else -> {
+                "${type.tag}_${identifier}_${System.currentTimeMillis()}"
+            }
+        }
+    }
+
+    /**
+     * Generate unique point identifier based on id, lat, lng
+     */
+    private fun generatePointIdentifier(point: MapPointDomainEntity): String {
+        return "${point.id}_${point.latitude}_${point.longitude}"
+    }
+
+    /**
+     * Generate unique point identifier based on id, lat, lng
+     */
+    private fun generatePointIdentifier(pointId: Int?, lat: Double, lng: Double): String {
+        return "${pointId}_${lat}_${lng}"
+    }
+
+    /**
+     * Check if a point already exists in the layer based on id, lat, lng
+     */
+    private fun isPointExistsInLayer(layerId: String, point: MapPointDomainEntity): Boolean {
+        val pointIdentifier = generatePointIdentifier(point)
+        return layerPointTracking[layerId]?.contains(pointIdentifier) == true
+    }
+
+    /**
+     * Check if a point already exists in the layer based on id, lat, lng
+     */
+    private fun isPointExistsInLayer(layerId: String, pointId: Int?, lat: Double, lng: Double): Boolean {
+        val pointIdentifier = generatePointIdentifier(pointId, lat, lng)
+        return layerPointTracking[layerId]?.contains(pointIdentifier) == true
+    }
+
+    /**
+     * Add point identifier to layer tracking
+     */
+    private fun addPointToLayerTracking(layerId: String, point: MapPointDomainEntity) {
+        val pointIdentifier = generatePointIdentifier(point)
+        layerPointTracking.getOrPut(layerId) { mutableSetOf() }.add(pointIdentifier)
+    }
+
+    /**
+     * Add point identifier to layer tracking
+     */
+    private fun addPointToLayerTracking(layerId: String, pointId: Int?, lat: Double, lng: Double) {
+        val pointIdentifier = generatePointIdentifier(pointId, lat, lng)
+        layerPointTracking.getOrPut(layerId) { mutableSetOf() }.add(pointIdentifier)
+    }
+
+    /**
+     * Remove point identifier from layer tracking
+     */
+    private fun removePointFromLayerTracking(layerId: String, point: MapPointDomainEntity) {
+        val pointIdentifier = generatePointIdentifier(point)
+        layerPointTracking[layerId]?.remove(pointIdentifier)
+        if (layerPointTracking[layerId]?.isEmpty() == true) {
+            layerPointTracking.remove(layerId)
+        }
     }
 
     /**
@@ -61,17 +132,14 @@ class MapMarkerManager(
                     allMarkers[it]?.type == type
                 }?.toSet() ?: emptySet()
             }
-
             type != null -> {
                 // Clear all markers of specific type
                 allMarkers.filterValues { it.type == type }.keys
             }
-
             layerId != null -> {
                 // Clear all markers of specific layer
                 layerMarkers[layerId] ?: emptySet()
             }
-
             else -> {
                 // Clear all markers
                 allMarkers.keys.toSet()
@@ -83,7 +151,10 @@ class MapMarkerManager(
         }
 
         // Clean up layer reference if clearing specific layer
-        layerId?.let { layerMarkers.remove(it) }
+        layerId?.let {
+            layerMarkers.remove(it)
+            layerPointTracking.remove(it)
+        }
 
         Logger.d(TAG, "Cleared ${keysToRemove.size} markers (type: $type, layerId: $layerId)")
     }
@@ -99,13 +170,14 @@ class MapMarkerManager(
                     if (selectedLayerMarkerId == key) selectedLayerMarkerId = null
                     markerInfo.layerId?.let { layerId ->
                         layerMarkers[layerId]?.remove(key)
+                        markerInfo.mapPoint?.let { point ->
+                            removePointFromLayerTracking(layerId, point)
+                        }
                     }
                 }
-
                 MarkerType.SELECTED_LOCATION -> {
                     if (selectedLocationMarkerId == key) selectedLocationMarkerId = null
                 }
-
                 MarkerType.FIRE_POINT -> {
                     if (firePointMarkerId == key) firePointMarkerId = null
                 }
@@ -125,7 +197,33 @@ class MapMarkerManager(
     }
 
     /**
-     * Shows points for a specific layer
+     * Clears all layer markers (keeps only selected location and fire point markers if needed)
+     */
+    fun clearAllLayerMarkers() {
+        Logger.d(TAG, "Clearing all layer markers...")
+
+        // Get all layer marker keys
+        val layerMarkerKeys =
+            allMarkers.filterValues { it.type == MarkerType.LAYER_POINT }.keys.toSet()
+
+        // Remove all layer markers
+        layerMarkerKeys.forEach { key ->
+            removeMarkerByKey(key)
+        }
+
+        // Clear all layer references
+        layerMarkers.clear()
+        layerPointTracking.clear()
+
+        // Reset selected layer marker reference
+        selectedLayerMarkerId = null
+
+        Logger.d(TAG, "Cleared ${layerMarkerKeys.size} layer markers")
+        logMarkerState()
+    }
+
+    /**
+     * Shows points for a specific layer with duplicate prevention
      */
     fun showPointsForLayer(
         googleMap: GoogleMap?,
@@ -134,19 +232,24 @@ class MapMarkerManager(
     ) {
         Logger.d(TAG, "Showing ${points.size} points for layer: $layerTypeId")
 
-        // Clear existing markers for this layer
-        clearMarkersForLayer(layerTypeId)
+        // Initialize layer marker set if not exists
+        if (!layerMarkers.containsKey(layerTypeId)) {
+            layerMarkers[layerTypeId] = mutableSetOf()
+        }
 
-        // Initialize layer marker set
-        layerMarkers[layerTypeId] = mutableSetOf()
+        // Filter out points that are already present
+        val newPoints = points.filter { point ->
+            !isPointExistsInLayer(layerTypeId, point)
+        }
+
+        Logger.d(TAG, "Adding ${newPoints.size} new points to layer: $layerTypeId (${points.size - newPoints.size} duplicates skipped)")
 
         // Add new markers
-        points.forEach { point ->
+        newPoints.forEach { point ->
             val latLng = LatLng(point.latitude, point.longitude)
             val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
 
-            val markerKey =
-                generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.id}")
+            val markerKey = generateMarkerKey(MarkerType.LAYER_POINT, "${layerTypeId}_${point.id}")
 
             val markerOptions = MarkerOptions()
                 .position(latLng)
@@ -155,19 +258,125 @@ class MapMarkerManager(
                 .icon(originalIcon)
 
             googleMap?.addMarker(markerOptions)?.let { marker ->
-                marker.tag = markerKey // Use key as tag for quick lookup
+                // Use key as tag for quick lookup
+                marker.tag = markerKey
 
                 val markerInfo = MarkerInfo(
                     type = MarkerType.LAYER_POINT,
                     marker = marker,
                     originalIcon = originalIcon,
                     mapPoint = point,
-                    layerId = layerTypeId
+                    layerId = layerTypeId,
                 )
 
                 allMarkers[markerKey] = markerInfo
                 layerMarkers[layerTypeId]?.add(markerKey)
+                addPointToLayerTracking(layerTypeId, point)
             }
+        }
+
+        logMarkerState()
+    }
+
+    /**
+     * Add a single layer point with enhanced duplicate checking
+     */
+    fun addSingleLayerPoint(
+        layerId: String,
+        point: MapPointDomainEntity,
+        googleMap: GoogleMap?,
+    ): String? {
+        // Check if point already exists in this layer
+        if (isPointExistsInLayer(layerId, point)) {
+            Logger.w(TAG, "Point ${point.id} with coordinates (${point.latitude}, ${point.longitude}) already exists in layer $layerId")
+            return null
+        }
+
+        val latLng = LatLng(point.latitude, point.longitude)
+        val originalIcon = bitmapDescriptorFromVector(context, point.iconPoi)
+        val markerKey = generateMarkerKey(MarkerType.LAYER_POINT, layerId, point.id)
+
+        val markerOptions = MarkerOptions()
+            .position(latLng)
+            .title(point.name)
+            .snippet("Type: ${point.type}")
+            .icon(originalIcon)
+
+        return googleMap?.addMarker(markerOptions)?.let { marker ->
+            marker.tag = markerKey
+
+            val markerInfo = MarkerInfo(
+                type = MarkerType.LAYER_POINT,
+                marker = marker,
+                originalIcon = originalIcon,
+                mapPoint = point,
+                layerId = layerId
+            )
+
+            allMarkers[markerKey] = markerInfo
+            layerMarkers.getOrPut(layerId) { mutableSetOf() }.add(markerKey)
+            addPointToLayerTracking(layerId, point)
+
+            Logger.d(TAG, "Added single layer point ${point.id} to layer $layerId")
+            logMarkerState()
+            markerKey
+        }
+    }
+
+    /**
+     * Legacy method for backward compatibility - add single point by basic parameters
+     */
+    fun addLayerPoint(
+        layerId: String,
+        pointId: Int,
+        position: LatLng,
+        title: String? = null,
+        snippet: String? = null,
+        icon: BitmapDescriptor? = null,
+        googleMap: GoogleMap?,
+    ): String? {
+        // Check if point already exists in this layer
+        if (isPointExistsInLayer(layerId, pointId, position.latitude, position.longitude)) {
+            Logger.w(TAG, "Point $pointId with coordinates (${position.latitude}, ${position.longitude}) already exists in layer $layerId")
+            return null
+        }
+
+        val markerKey = generateMarkerKey(MarkerType.LAYER_POINT, layerId, pointId)
+
+        val markerOptions = MarkerOptions()
+            .position(position)
+            .title(title)
+            .snippet(snippet)
+            .icon(icon)
+
+        return googleMap?.addMarker(markerOptions)?.let { marker ->
+            marker.tag = markerKey
+
+            // Create a minimal MapPointDomainEntity for consistency
+            val mapPoint = MapPointDomainEntity(
+                id = pointId,
+                latitude = position.latitude,
+                longitude = position.longitude,
+                name = title,
+                type = 0,
+                iconPoi = R.drawable.ic_location_pin_red,
+            )
+
+            val markerInfo = MarkerInfo(
+                type = MarkerType.LAYER_POINT,
+                marker = marker,
+                originalIcon = icon,
+                mapPoint = mapPoint,
+                layerId = layerId
+            )
+
+            allMarkers[markerKey] = markerInfo
+            layerMarkers.getOrPut(layerId) { mutableSetOf() }.add(markerKey)
+            addPointToLayerTracking(layerId, pointId, position.latitude, position.longitude)
+
+            Logger.d(TAG, "Added single layer point $pointId to layer $layerId")
+            logMarkerState()
+            markerKey
         }
     }
 
@@ -187,20 +396,23 @@ class MapMarkerManager(
         // Check constraints
         when (type) {
             MarkerType.FIRE_POINT -> {
-                if (hasFirePointMarker()) return null // Only one fire point allowed
+                // Only one fire point allowed
+                if (hasFirePointMarker()) return null
             }
-
             MarkerType.SELECTED_LOCATION -> {
                 // Remove existing selected location marker
                 selectedLocationMarkerId?.let { removeMarkerByKey(it) }
             }
-
             MarkerType.LAYER_POINT -> {
-                // Layer markers should use showPointsForLayer method
+                if (layerId != null && mapPoint != null) {
+                    return addSingleLayerPoint(layerId, mapPoint, googleMap)
+                } else if (layerId != null && mapPoint?.id != null) {
+                    return addLayerPoint(layerId, mapPoint.id, position, title, snippet, icon, googleMap)
+                }
             }
         }
 
-        val markerKey = generateMarkerKey(type, layerId ?: "")
+        val markerKey = generateMarkerKey(type, layerId ?: "", mapPoint?.id)
 
         val markerOptions = MarkerOptions()
             .position(position)
@@ -228,6 +440,9 @@ class MapMarkerManager(
                 MarkerType.LAYER_POINT -> {
                     layerId?.let { id ->
                         layerMarkers.getOrPut(id) { mutableSetOf() }.add(markerKey)
+                        mapPoint?.let { point ->
+                            addPointToLayerTracking(id, point)
+                        }
                     }
                 }
             }
@@ -272,7 +487,6 @@ class MapMarkerManager(
                 }
                 true
             }
-
             MarkerType.FIRE_POINT -> {
                 // Reset previously selected marker
                 resetSelectedMarker()
@@ -285,7 +499,6 @@ class MapMarkerManager(
                 onFirePointMarkerClicked(position)
                 true
             }
-
             else -> false
         }
     }
@@ -328,7 +541,7 @@ class MapMarkerManager(
                 Location.distanceBetween(
                     position.latitude, position.longitude,
                     markerPos.latitude, markerPos.longitude,
-                    distance
+                    distance,
                 )
                 distance[0] <= tolerance
             }
@@ -360,6 +573,18 @@ class MapMarkerManager(
         return allMarkers.values.count { it.type == type }
     }
 
+    fun getFirePointCoordinates(): LatLng? {
+        val firePointMarkers = getMarkersByType(MarkerType.FIRE_POINT)
+        return firePointMarkers.firstOrNull()?.marker?.position
+    }
+
+    /**
+     * Get all unique point identifiers in a layer
+     */
+    fun getPointIdentifiersInLayer(layerId: String): Set<String> {
+        return layerPointTracking[layerId] ?: emptySet()
+    }
+
     /**
      * Debug method to log current marker state
      */
@@ -371,6 +596,7 @@ class MapMarkerManager(
             Logger.d(TAG, "${type.name}: $count markers")
         }
         Logger.d(TAG, "Layer markers: ${layerMarkers.keys}")
+        Logger.d(TAG, "Layer point tracking: ${layerPointTracking.keys}")
         Logger.d(TAG, "Selected layer: $selectedLayerMarkerId")
         Logger.d(TAG, "Selected location: $selectedLocationMarkerId")
         Logger.d(TAG, "Fire point: $firePointMarkerId")

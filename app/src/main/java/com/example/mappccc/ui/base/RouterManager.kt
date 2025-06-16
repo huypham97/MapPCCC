@@ -12,6 +12,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDirections
 import androidx.navigation.NavOptions
 import com.example.mappccc.R
+import com.example.mappccc.utils.CommonUtils
 
 interface RouterManager {
 
@@ -133,23 +134,32 @@ interface RouterManager {
     fun showAlertDialog(
         context: Context,
         @StringRes titleResId: Int,
+        @StringRes messageResId: Int?,
+        @StringRes positiveButtonTextResId: Int = android.R.string.ok,
+        onPositiveButtonClick: (() -> Unit)? = null,
+        isCancelable: Boolean = true,
+    )
+
+    fun showAlertDialog(
+        context: Context,
+        @StringRes titleResId: Int,
         @StringRes messageResId: Int,
         @StringRes positiveButtonTextResId: Int = android.R.string.ok,
         onPositiveButtonClick: (() -> Unit)? = null,
         @StringRes negativeButtonTextResId: Int? = android.R.string.cancel,
         onNegativeButtonClick: (() -> Unit)? = null,
-        isCancelable: Boolean = true
+        isCancelable: Boolean = true,
     )
 
     fun showAlertDialog(
         context: Context,
         title: String,
         message: String,
-        positiveButtonText: String = context.getString(android.R.string.ok),
+        positiveButtonText: String = CommonUtils.getString(android.R.string.ok),
         onPositiveButtonClick: (() -> Unit)? = null,
-        negativeButtonText: String? = context.getString(android.R.string.cancel),
+        negativeButtonText: String? = CommonUtils.getString(android.R.string.cancel),
         onNegativeButtonClick: (() -> Unit)? = null,
-        isCancelable: Boolean = true
+        isCancelable: Boolean = true,
     )
 
     fun clearVariable()

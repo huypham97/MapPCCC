@@ -12,14 +12,17 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Wrapper cho event để đảm bảo chỉ được consume một lần
+ * Wrapper for events to ensure they are consumed only once.
+ * This is useful for scenarios like navigation events or showing a SnackBar
+ * where the event should only trigger an action once.
  */
 data class Event<T>(private val content: T) {
     private val hasBeenHandled = AtomicBoolean(false)
 
     /**
-     * Trả về content và đánh dấu event đã được handled
-     * Trả về null nếu event đã được handled trước đó
+     * Returns the content and marks the event as handled.
+     * Returns null if the event has already been handled.
+     * This method is thread-safe.
      */
     fun getContentIfNotHandled(): T? {
         return if (hasBeenHandled.compareAndSet(false, true)) {
@@ -30,14 +33,21 @@ data class Event<T>(private val content: T) {
     }
 
     /**
-     * Trả về content ngay cả khi đã được handled (để peek)
+     * Returns the content even if it has already been handled (for peeking).
+     * This is useful for debugging or logging purposes.
      */
     fun peekContent(): T = content
 }
 
 /**
- * Extension function để observe Flow với lifecycle-aware
- * Tự động hủy subscription khi lifecycle bị destroy
+ * Extension function to observe a Flow in a lifecycle-aware manner.
+ * Automatically cancels the subscription when the lifecycle is destroyed.
+ *
+ * @param lifecycleOwner The LifecycleOwner (e.g., Activity or Fragment) to scope the observation.
+ * @param state The Lifecycle.State at which the collection should start (defaults to STARTED).
+ * @param action The suspend function to be executed for each emitted value.
+ * @return A Job representing the coroutine that collects the Flow. This can be used to cancel the collection manually if needed.
+ * @see androidx.lifecycle.repeatOnLifecycle
  */
 inline fun <T> Flow<T>.observe(
     lifecycleOwner: LifecycleOwner,
@@ -52,7 +62,20 @@ inline fun <T> Flow<T>.observe(
         }
     }
 }
-
+/**
+ * Extension function to observe a Flow in a lifecycle-aware manner, with an additional mapping step and distinctUntilChanged.
+ * This is useful when you want to transform the emitted values before processing them and only react to distinct changes.
+ * Automatically cancels the subscription when the lifecycle is destroyed.
+ *
+ * @param lifecycleOwner The LifecycleOwner (e.g., Activity or Fragment) to scope the observation.
+ * @param state The Lifecycle.State at which the collection should start (defaults to STARTED).
+ * @param mapper A function to transform each emitted value of type T to type R.
+ * @param action The suspend function to be executed for each distinct transformed value of type R.
+ * @return A Job representing the coroutine that collects the Flow. This can be used to cancel the collection manually if needed.
+ * @see androidx.lifecycle.repeatOnLifecycle
+ * @see kotlinx.coroutines.flow.map
+ * @see kotlinx.coroutines.flow.distinctUntilChanged
+ */
 inline fun <T, R> Flow<T>.observe(
     lifecycleOwner: LifecycleOwner,
     state: Lifecycle.State = Lifecycle.State.STARTED,
@@ -71,6 +94,18 @@ inline fun <T, R> Flow<T>.observe(
     }
 }
 
+/**
+ * Extension function to observe a Flow of Events in a lifecycle-aware manner.
+ * It ensures that each event is handled only once.
+ * Automatically cancels the subscription when the lifecycle is destroyed.
+ *
+ * @param lifecycleOwner The LifecycleOwner (e.g., Activity or Fragment) to scope the observation.
+ * @param state The Lifecycle.State at which the collection should start (defaults to STARTED).
+ * @param action The suspend function to be executed for the content of each unhandled event.
+ * @return A Job representing the coroutine that collects the Flow. This can be used to cancel the collection manually if needed.
+ * @see Event
+ * @see androidx.lifecycle.repeatOnLifecycle
+ */
 inline fun <T> Flow<Event<T>>.observeEvent(
     lifecycleOwner: LifecycleOwner,
     state: Lifecycle.State = Lifecycle.State.STARTED,

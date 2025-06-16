@@ -292,11 +292,11 @@ class BottomSheetController internal constructor(
     fun show(bottomSheetType: BottomSheetType, data: Bundle? = null) {
         // Remove current fragment if exists
         currentBottomSheetFragment?.let { fragment ->
+            Logger.d(TAG, "Removed previous bottom sheet fragment: ${fragment.javaClass.simpleName}")
             fragmentManager.beginTransaction()
                 .remove(fragment)
                 .commitAllowingStateLoss()
             currentBottomSheetFragment = null
-            Logger.d(TAG, "Removed previous bottom sheet fragment")
         }
 
         // Create new fragment using factory

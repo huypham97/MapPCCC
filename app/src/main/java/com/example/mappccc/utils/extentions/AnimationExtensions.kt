@@ -1,10 +1,9 @@
-package com.example.mappccc.utils.system
+package com.example.mappccc.utils.extentions
 
 import android.content.Context
 import android.view.ViewPropertyAnimator
 import android.view.animation.Animation
 import androidx.constraintlayout.motion.widget.MotionScene.Transition
-import com.example.mappccc.utils.extentions.animatorDurationScale
 
 /** Scale the duration of this [Animation] by [Context.animatorDurationScale] */
 fun Animation.applySystemAnimatorScale(context: Context) {

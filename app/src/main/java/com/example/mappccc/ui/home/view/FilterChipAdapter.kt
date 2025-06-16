@@ -6,7 +6,7 @@ import com.example.mappccc.databinding.ItemFilterChipBinding
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import com.example.mappccc.ui.base.BaseAdapter
 import com.example.mappccc.ui.base.BaseViewHolder
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class FilterChipAdapter : BaseAdapter<ItemFilterChipBinding, LayerTypeDomainEntity>() {
 
@@ -48,7 +48,7 @@ class FilterChipAdapter : BaseAdapter<ItemFilterChipBinding, LayerTypeDomainEnti
         }
     }
 
-    // Method để set trạng thái mờ cho dropdown types
+    // Method to set the dimmed state for dropdown types
     fun setChipDimmed(holder: BaseViewHolder<*>, isDimmed: Boolean) {
         if (holder.binding !is ItemFilterChipBinding) return
         holder.binding.cardChip.alpha = if (isDimmed) DIM_0_5 else DIM_1

@@ -85,20 +85,20 @@ val Any.TAG: String
 fun Int.dpToPx(): Int {
     return TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
-        this.toFloat(), // Giá trị dp cần chuyển đổi
-        Resources.getSystem().displayMetrics // Lấy DisplayMetrics hệ thống
+        this.toFloat(),
+        Resources.getSystem().displayMetrics,
     ).toInt()
 }
 
 /**
  * Converts an Float value from dp (density-independent pixels) to px (pixels).
- * Thường thì dp là số nguyên, nhưng để linh hoạt hơn có thể dùng Float.
+ * Typically, dp is an integer, but Float can be used for more flexibility.
  */
 fun Float.dpToPx(): Float {
     return TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
-        this, // Giá trị dp cần chuyển đổi
-        Resources.getSystem().displayMetrics // Lấy DisplayMetrics hệ thống
+        this,
+        Resources.getSystem().displayMetrics
     )
 }
 
@@ -107,7 +107,7 @@ inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String, claz
         this.getParcelable(key, clazz)
     } else {
         @Suppress("DEPRECATION")
-        this.getParcelable(key) as? T // Cast và kiểm tra kiểu an toàn
+        this.getParcelable(key) as? T
     }
 }
 
@@ -120,6 +120,20 @@ inline fun <reified T : Parcelable> Bundle.getParcelableCompat(key: String): T? 
     }
 }
 
+/**
+ * Converts a Google Maps LatLng object to a custom Location object.
+ * @return A new Location object with the latitude and longitude from the LatLng object.
+ */
 fun LatLng.toLocation(): Location = Location(this.latitude, this.longitude)
 
+/**
+ * Returns the Double value if it's not null, otherwise returns 0.0.
+ * @return The Double value or 0.0 if the Double is null.
+ */
 fun Double?.orNull(): Double = this ?: 0.0
+
+/**
+ * Returns the Long value if it's not null, otherwise returns 0L.
+ * @return The Long value or 0L if the Long is null.
+ */
+fun Long?.orNull(): Long = this ?: 0L

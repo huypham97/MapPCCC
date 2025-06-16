@@ -43,11 +43,13 @@ class GetDirectionsUseCaseImpl @Inject constructor(
 
         return if (!result.data?.routes.isNullOrEmpty()) {
             val route = result.data.routes.first()
+            val durationString = route.duration
+            val durationInSeconds = durationString?.removeSuffix("s")?.toLongOrNull()
             return Route(
                 points = polylineDecoder.decode(route.polyline?.encodedPolyline.toString())
                     .map { Location(it.latitude, it.longitude) },
                 distance = route.distanceMeters?.toDouble().orNull(),
-                duration = 0L,
+                duration = durationInSeconds.orNull(),
             )
         } else {
             throw Exception("Invalid route data received from service.")

@@ -16,6 +16,7 @@ import com.example.mappccc.databinding.FragmentMainBinding
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import com.example.mappccc.domain.entities.MapPointDomainEntity
+import com.example.mappccc.domain.model.Route
 import com.example.mappccc.ui.base.BaseMapFragment
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.ui.base.showSuccessNotification
@@ -42,14 +43,13 @@ import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.observe
 import com.example.mappccc.utils.extentions.observeEvent
 import com.example.mappccc.utils.extentions.orNull
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import com.example.mappccc.utils.system.ScreenUtils
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
 import com.google.android.libraries.navigation.Navigator
-import com.google.android.libraries.navigation.TimeAndDistance
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.min
@@ -250,15 +250,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             filterChipAdapter.refreshList(it)
         }
 
-        viewModel.uiState.observe(
-            lifecycleOwner = viewLifecycleOwner,
-            mapper = { it.route }
-        ) { route ->
-            route?.points?.let {
-                // TODO: do nothing
-            }
-        }
-
         mapTypeBottomSheetViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
             state = Lifecycle.State.CREATED,
@@ -273,6 +264,8 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             mapper = { it.layerStates }
         ) { layerStates ->
             Logger.d(TAG, "Layer states updated: ${layerStates.keys}")
+//            filterChipAdapter.refreshChipStates()
+
             layerStates.forEach { (layerTypeId, layerState) ->
                 when {
                     layerState.shouldClearMarkers -> {
@@ -374,17 +367,41 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 is MainEvent.ConfirmAddFirePointEvent -> {
                     addFirePointAtSpecificLocation(event.latLng)
                 }
+
+                is MainEvent.DirectToFireLocationEvent -> {
+                    bottomSheetController.hide()
+                    viewModel.handleDirectUtilityToFireLocation(
+                        utilityLocate = event.latLng,
+                        firePointLocate = mapMarkerManager.getFirePointCoordinates(),
+                    )
+                }
+
+                MainEvent.ExtinguishFireEvent -> {
+                    bottomSheetController.hide()
+                    mapMarkerManager.removeFirePointMarker()
+                    filterChipAdapter.refreshChipStates()
+                    viewModel.handleExtinguishFire()
+                }
+
+                is MainEvent.ShowDetailFilterDialogEvent -> {
+                    val latLng = LatLng(event.mapPoint.latitude, event.mapPoint.longitude)
+                    moveToLocation(latLng, zoomLevel = mapConfig.defaultZoomLevel)
+                    showDetailFilterMarkerBottomSheet(event.mapPoint)
+                    filterChipAdapter.refreshChipStates()
+                }
             }
         }
     }
 
-    override fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds?) {
-        super.onRouteReady(timesAndDistances, bounds)
+    override fun onRouteReady(duration: Int, distance: Int, bounds: LatLngBounds?) {
+        super.onRouteReady(duration, distance, bounds)
         hideLoading()
+        clearRoute()
         mapMarkerManager.removeSelectedLocationMarker()
         showDirectBottomSheetFragment(
-            timesAndDistances,
-            DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
+            duration = duration,
+            distance = distance,
+            type = DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
         )
     }
 
@@ -395,15 +412,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     }
 
     private fun showDirectBottomSheetFragment(
-        timesAndDistances: List<TimeAndDistance>,
+        duration: Int,
+        distance: Int,
         type: String,
     ) {
         // Hide any existing bottom sheet first
         viewModel.updateUiState {
             copy(
                 currentRoute = currentRoute.copy(
-                    distance = timesAndDistances.first().meters,
-                    duration = timesAndDistances.first().seconds,
+                    distance = distance,
+                    duration = duration,
                 ),
             )
         }
@@ -607,6 +625,10 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         Logger.d(TAG, "Selected location marker created at: $latLng")
 
+        viewModel.updateUiState {
+            copy(currentRoute = currentRoute.copy(destinationName = null))
+        }
+
         // Show bottom sheet
         val bundle = Bundle().apply {
             putParcelable("latLng", latLng)
@@ -651,6 +673,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     override fun onRawLocationChanged(location: android.location.Location) {
         // TODO("Not yet implemented")
+    }
+
+    override fun onNavigationStarted(route: Route) {
+        super.onNavigationStarted(route)
+        navigationManager.stopNavigation()
+        showDirectBottomSheetFragment(
+            duration = route.duration.toInt(),
+            distance = route.distance.toInt(),
+            type = DirectionBottomSheetFragment.DIRECT_FROM_FIRE_PLACE_TYPE,
+        )
     }
 
     companion object {

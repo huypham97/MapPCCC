@@ -5,7 +5,7 @@ import com.example.mappccc.databinding.ItemSearchResultBinding
 import com.example.mappccc.domain.entities.LocationSuggestionDomainEntity
 import com.example.mappccc.ui.base.BaseAdapter
 import com.example.mappccc.ui.base.BaseViewHolder
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class SearchResultAdapter : BaseAdapter<ItemSearchResultBinding, LocationSuggestionDomainEntity>() {
 

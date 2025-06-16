@@ -11,8 +11,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.example.mappccc.databinding.ViewSmartSearchBinding
 import com.example.mappccc.ui.base.BaseActivity
-import com.example.tachiyomi_clone.utils.view.getQueryTextChangeStateFlow
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.getQueryTextChangeStateFlow
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter

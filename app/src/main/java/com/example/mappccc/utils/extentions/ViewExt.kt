@@ -1,4 +1,4 @@
-package com.example.tachiyomi_clone.utils.view
+package com.example.mappccc.utils.extentions
 
 import android.content.res.Resources
 import android.graphics.Rect
@@ -44,16 +44,23 @@ fun View.setOnSafeClickListener(
     }
 }
 
+/**
+ * Returns a [StateFlow] that emits the text changes from this [TextInputEditText].
+ *
+ * This extension function allows you to observe the text entered into a [TextInputEditText]
+ * in a reactive way using Kotlin Coroutines Flow.
+ *
+ * @return A [StateFlow] of [String] that emits the current text of the [TextInputEditText]
+ *         whenever it changes.
+ */
 fun TextInputEditText.getQueryTextChangeStateFlow(): StateFlow<String> {
     val query = MutableStateFlow("")
 
     addTextChangedListener(object : TextWatcher {
         override fun beforeTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {
-            // do nothing
         }
 
         override fun onTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {
-            // do nothing
         }
 
         override fun afterTextChanged(p0: Editable?) {

@@ -7,7 +7,7 @@ import com.example.mappccc.ui.base.BaseBottomSheetDialogFragment
 import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.ui.maptype.viewmodel.MapTypeBottomSheetViewModel
 import com.example.mappccc.utils.extentions.observe
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import com.google.android.gms.maps.GoogleMap
 import dagger.hilt.android.AndroidEntryPoint
 

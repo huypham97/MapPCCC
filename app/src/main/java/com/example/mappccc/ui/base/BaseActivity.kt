@@ -134,6 +134,9 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
         wic.isAppearanceLightStatusBars = isLightStatusBarIcons
     }
 
+    /**
+     * Inner class to manage views that should not trigger keyboard hide when touched.
+     */
     // Inner class for managing keyboard hide exclusions
     private class KeyboardHideExclusionManager {
         private val excludedViews = mutableListOf<View>()
@@ -150,6 +153,14 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
             excludedViews.clear()
         }
 
+        /**
+         * Determines if the keyboard hide action should be skipped based on the touch event.
+         *
+         * @param editText The currently focused EditText.
+         * @param touchX The x-coordinate of the touch event.
+         * @param touchY The y-coordinate of the touch event.
+         * @return True if the keyboard hide should be skipped, false otherwise.
+         */
         fun shouldSkipHideKeyboard(editText: EditText, touchX: Float, touchY: Float): Boolean {
             // Check if touch is on excluded views
             val isTouchOnExcludedView = excludedViews.any { excludedView ->
@@ -166,6 +177,14 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
             return editTextRect.contains(touchX.toInt(), touchY.toInt())
         }
 
+        /**
+         * Checks if a given view is touched at the specified coordinates.
+         *
+         * @param view The view to check.
+         * @param x The x-coordinate of the touch.
+         * @param y The y-coordinate of the touch.
+         * @return True if the view is touched, false otherwise.
+         */
         private fun isViewTouched(view: View, x: Float, y: Float): Boolean {
             val rect = Rect()
             view.getGlobalVisibleRect(rect)

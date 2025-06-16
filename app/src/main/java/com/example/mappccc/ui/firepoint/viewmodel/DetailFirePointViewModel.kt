@@ -6,6 +6,7 @@ import androidx.paging.cachedIn
 import com.example.mappccc.domain.entities.DestinationNearbyDomainEntity
 import com.example.mappccc.domain.usecase.FetchNearbyFacilitiesUseCase
 import com.example.mappccc.ui.base.BaseViewModel
+import com.example.mappccc.ui.firepoint.router.DetailFirePointRouter
 import com.example.mappccc.utils.FacilityType
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
@@ -19,16 +20,19 @@ import javax.inject.Inject
 
 data class DetailFirePointViewState(
     val latLng: LatLng? = null,
-    val type: Int = FacilityType.POLICE,
+    val type: FacilityType = FacilityType.POLICE,
     val facilities: Flow<PagingData<DestinationNearbyDomainEntity>> = emptyFlow(),
     val isLoading: Boolean = false,
 )
 
-sealed class DetailFirePointEvent
+sealed class DetailFirePointEvent {
+    object ExtinguishFireEvent: DetailFirePointEvent()
+}
 
 @HiltViewModel
 class DetailFirePointViewModel @Inject constructor(
     private val fetchNearbyFacilitiesUseCase: FetchNearbyFacilitiesUseCase,
+    private val detailFirePointRouter: DetailFirePointRouter,
 ) : BaseViewModel<DetailFirePointViewState, DetailFirePointEvent>() {
     override val initialUiState: DetailFirePointViewState
         get() = DetailFirePointViewState()
@@ -77,5 +81,11 @@ class DetailFirePointViewModel @Inject constructor(
             else -> FacilityType.POLICE // Default fallback
         }
         _uiState.update { it.copy(type = type) }
+    }
+
+    fun showFireExtinguishDialog() {
+        detailFirePointRouter.showFireExtinguishDialog {
+            emitEvent(DetailFirePointEvent.ExtinguishFireEvent)
+        }
     }
 }

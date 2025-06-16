@@ -30,7 +30,6 @@ import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.libraries.navigation.SupportNavigationFragment
-import com.google.android.libraries.navigation.TimeAndDistance
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -211,7 +210,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         }
     }
 
-    override fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds?) {
+    override fun onRouteReady(duration: Int, distance: Int, bounds: LatLngBounds?) {
+        Logger.d(TAG, "onRouteReady: Route ready. Duration: $duration, Distance: $distance")
         googleMap?.animateCamera(
             CameraUpdateFactory.newLatLngBounds(bounds, PADDING_100),
             DURATION_1500,
@@ -234,7 +234,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
                 drawRoute(
                     event.route.points.map { LatLng(it.latitude, it.longitude) },
                     Color.BLUE,
-                    WIDTH_8,
+                    WIDTH_10,
                 )
                 focusOnPath(event.route.points.map { LatLng(it.latitude, it.longitude) })
                 onNavigationStarted(event.route)
@@ -354,10 +354,11 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     fun drawRoute(
         routePoints: List<LatLng>,
         color: Int = Color.BLUE,
-        width: Float = WIDTH_8,
+        width: Float = WIDTH_10,
     ): Polyline? {
         clearRoute()
         if (googleMap == null || routePoints.isEmpty()) return null
+
         val polylineOptions = PolylineOptions()
             .addAll(routePoints)
             .color(color)
@@ -565,7 +566,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         const val MIN_ZOOM_PREFERENCE = 6.0f
         const val MAX_ZOOM_PREFERENCE = 20.0f
         const val PADDING_100 = 100
-        const val WIDTH_8 = 8F
+        const val WIDTH_10 = 10F
         const val DURATION_1500 = 1500
     }
 }

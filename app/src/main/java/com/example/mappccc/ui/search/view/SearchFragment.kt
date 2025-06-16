@@ -55,9 +55,9 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>() {
 
             // Configure behavior
             setSearchDelay(SEARCH_DELAY)
-            setClearFocusOnSearch(true) // Clear focus when search
-            setHideKeyboardOnSearch(true) // Hide keyboard when search
-            setKeepFocusOnClear(true) // Keep focus when clear
+            setClearFocusOnSearch(true)
+            setHideKeyboardOnSearch(true)
+            setKeepFocusOnClear(true)
 
             // Set callbacks
             setSearchCallback(object : SmartSearchView.SearchCallback {

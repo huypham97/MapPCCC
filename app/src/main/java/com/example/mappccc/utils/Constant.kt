@@ -1,5 +1,13 @@
 package com.example.mappccc.utils
 
+import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity.ElectricityUnit
+import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity.FirePump
+import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity.LocalPolice
+import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity.MedicalFacility
+import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity.SpecializedFirefightingTeam
+import com.example.mappccc.domain.entities.LayerTypeDomainEntity.FireHydrant
+import com.example.mappccc.domain.entities.LayerTypeDomainEntity.WaterSource
+
 object Constant {
     const val SHARED_PREFS_FILENAME = "secret_shared_prefs"
     const val WATER_SOURCE_TYPE = "water_source"
@@ -21,12 +29,12 @@ object Constant {
     const val MEDICAL_FACILITY_TYPE = "medical_facility"
 }
 
-object FacilityType {
-    const val POLICE = 1
-    const val ELECTRICITY = 2
-    const val MEDICAL = 3
-    const val WATER = 4
-    const val FIRE_HYDRANT = 5
-    const val FIREFIGHTING_TEAM = 6
-    const val RESCUE_EQUIPMENT = 7
+enum class FacilityType(val value: Int, val layerTypeId: String, val iconPoi: Int) {
+    POLICE(1, LocalPolice.id, LocalPolice.iconPoi),
+    ELECTRICITY(2, ElectricityUnit.id, ElectricityUnit.iconPoi),
+    MEDICAL(3, MedicalFacility.id, MedicalFacility.iconPoi),
+    WATER(4, WaterSource.id, WaterSource.iconPoi),
+    FIRE_HYDRANT(5, FireHydrant.id, FireHydrant.iconPoi),
+    FIREFIGHTING_TEAM(6, SpecializedFirefightingTeam.id, SpecializedFirefightingTeam.iconPoi),
+    RESCUE_EQUIPMENT(7, FirePump.id, FirePump.iconPoi),
 }

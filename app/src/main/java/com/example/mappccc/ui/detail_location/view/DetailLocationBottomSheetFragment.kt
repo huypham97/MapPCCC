@@ -9,7 +9,7 @@ import com.example.mappccc.ui.base.BaseFragment
 import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import com.google.android.gms.maps.model.LatLng
 import dagger.hilt.android.AndroidEntryPoint
 

@@ -2,6 +2,7 @@ package com.example.mappccc.ui.home.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.example.mappccc.data.network.common.NoConnectivityException
+import com.example.mappccc.domain.entities.DestinationNearbyDomainEntity
 import com.example.mappccc.domain.entities.LayerLevel2TypeDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
 import com.example.mappccc.domain.entities.LocationSuggestionDomainEntity
@@ -16,10 +17,12 @@ import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
 import com.example.mappccc.domain.usecase.StartNavigationUseCase
 import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
 import com.example.mappccc.ui.base.BaseMapViewModel
+import com.example.mappccc.ui.base.MapEvent
 import com.example.mappccc.ui.home.model.DirectionsResult
 import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
+import com.example.mappccc.utils.FacilityType
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.getParcelableCompat
@@ -54,13 +57,19 @@ sealed class MainEvent {
 
     object ToggleFireHydrantEvent : MainEvent()
 
+    object ExtinguishFireEvent : MainEvent()
+
     data class DirectToCurrentLocationEvent(val latLng: LatLng?) : MainEvent()
+
+    data class DirectToFireLocationEvent(val latLng: LatLng?) : MainEvent()
 
     data class AddFirePointAtSelectedLocationEvent(val latLng: LatLng?) : MainEvent()
 
     data class ShowMarkFirePlaceDialogEvent(val latLng: LatLng?) : MainEvent()
 
     data class ConfirmAddFirePointEvent(val latLng: LatLng?) : MainEvent()
+
+    data class ShowDetailFilterDialogEvent(val mapPoint: MapPointDomainEntity) : MainEvent()
 }
 
 @HiltViewModel
@@ -181,6 +190,35 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun handleExtinguishFire() {
+        viewModelScope.launch {
+            Logger.d(TAG, "Handling ExtinguishFireEvent - clearing all layers")
+
+            // Get all current layer keys
+            val currentLayerStates = _uiState.value.layerStates.toMutableMap()
+            val allLayerKeys = currentLayerStates.keys.toSet()
+
+            val filterChipSets = _uiState.value.filterChips.map { getLayerKey(it) }.toSet()
+            val combinedKey = allLayerKeys + filterChipSets
+
+            val updateLayerStates = combinedKey.associateWith { layerKey ->
+                LayerState(
+                    isEnabled = false,
+                    points = emptyList(),
+                    shouldClearMarkers = true,
+                )
+            }
+
+            updateUiState {
+                copy(
+                    layerStates = updateLayerStates,
+                    isLoading = false,
+                )
+            }
+        }
+        mainRouter.showSuccessFireExtinguishNotification()
+    }
+
     fun getLayerKey(type: LayerTypeDomainEntity): String {
         return when (type) {
             is LayerLevel2TypeDomainEntity -> type.id
@@ -200,14 +238,12 @@ class MainViewModel @Inject constructor(
 
     fun resetClearMarkersFlag(typeId: String) {
         viewModelScope.launch {
-            _uiState.update { currentState ->
-                val updatedLayerStates = currentState.layerStates.toMutableMap()
-                val currentLayerState = updatedLayerStates[typeId]
-                if (currentLayerState != null) {
-                    updatedLayerStates[typeId] = currentLayerState.copy(shouldClearMarkers = false)
-                }
-                currentState.copy(layerStates = updatedLayerStates)
+            val updatedLayerStates = _uiState.value.layerStates.toMutableMap()
+            val currentLayerState = updatedLayerStates[typeId]
+            if (currentLayerState != null) {
+                updatedLayerStates[typeId] = currentLayerState.copy(shouldClearMarkers = false)
             }
+            updateUiState { copy(layerStates = updatedLayerStates) }
         }
     }
 
@@ -217,6 +253,13 @@ class MainViewModel @Inject constructor(
                 val result: LocationSuggestionDomainEntity? =
                     bundle.getParcelableCompat(SEARCH_RESULT_KEY)
                 Logger.d(this@MainViewModel.TAG, "Search result: $result")
+                updateUiState {
+                    copy(
+                        currentRoute = currentRoute.copy(
+                            destinationName = result?.description,
+                        ),
+                    )
+                }
                 emitEvent(MainEvent.SelectLocationEvent(isFromSearchBar, result ?: return@launch))
             }
         }
@@ -271,11 +314,17 @@ class MainViewModel @Inject constructor(
         )
     }
 
-    fun calculateRouteAndNavigate(origin: LatLng?, destination: LatLng?) {
+    fun handleDirectUtilityToFireLocation(utilityLocate: LatLng?, firePointLocate: LatLng?) {
+        if (utilityLocate != null && firePointLocate != null) {
+            calculateRouteAndNavigate(origin = utilityLocate, destination = firePointLocate)
+        } else {
+            mainRouter.showNoFiresMessage()
+        }
+    }
+
+    private fun calculateRouteAndNavigate(origin: LatLng?, destination: LatLng?) {
         viewModelScope.launch {
-            _uiState.update { currentState ->
-                currentState.copy(isLoading = true)
-            }
+            updateUiState { copy(isLoading = true) }
             getDirectionsUseCase.invoke(
                 GetDirectionsUseCase.Params(
                     origin?.toLocation() ?: return@launch,
@@ -283,11 +332,63 @@ class MainViewModel @Inject constructor(
                 )
             ).onSuccess { result ->
                 Logger.d(this@MainViewModel.TAG, "Directions: $result")
-                _uiState.update { it.copy(isLoading = false, route = result) }
+                updateUiState { copy(isLoading = false) }
+                _events.send(MapEvent.NavigationStarted(result))
             }.onFailure {
                 Logger.e(this@MainViewModel.TAG, "Failed to get directions: ${it.message}")
-                _uiState.update { it.copy(isLoading = false) }
+                updateUiState { copy(isLoading = false) }
             }
+        }
+    }
+
+    fun handleShowDetailFilterMarkerFromFacility(
+        destinationNearby: DestinationNearbyDomainEntity,
+        facilityType: FacilityType,
+    ) {
+        viewModelScope.launch {
+            val property = destinationNearby.property
+            if (property == null || property.lat == null || property.lng == null) {
+                return@launch
+            }
+            val mapPoint = MapPointDomainEntity(
+                latitude = property.lat,
+                longitude = property.lng,
+                type = facilityType.value,
+                name = property.name,
+                id = property.id,
+                iconPoi = facilityType.iconPoi,
+            )
+
+            val layerKey = facilityType.layerTypeId
+            val currentLayerState = _uiState.value.layerStates[layerKey] ?: LayerState()
+            val pointExists = currentLayerState.points.any {
+                it.id == mapPoint.id &&
+                        it.latitude == mapPoint.latitude &&
+                        it.longitude == mapPoint.longitude
+            }
+
+            if (!pointExists) {
+                val updatedPoints = currentLayerState.points.toMutableList().apply {
+                    add(mapPoint)
+                }
+
+                val updatedLayerState = currentLayerState.copy(
+                    points = updatedPoints,
+                    isEnabled = true,
+                )
+
+                _uiState.update { currentState ->
+                    val updatedLayerStates = currentState.layerStates.toMutableMap()
+                    updatedLayerStates[layerKey] = updatedLayerState
+                    currentState.copy(layerStates = updatedLayerStates)
+                }
+
+                Logger.d(TAG, "Added single facility point ${mapPoint.id} to layer $layerKey")
+            } else {
+                Logger.d(TAG, "Facility point ${mapPoint.id} already exists in layer $layerKey")
+            }
+
+            emitEvent(MainEvent.ShowDetailFilterDialogEvent(mapPoint))
         }
     }
 }

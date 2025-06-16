@@ -365,6 +365,27 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     override fun showAlertDialog(
         context: Context,
         titleResId: Int,
+        messageResId: Int?,
+        positiveButtonTextResId: Int,
+        onPositiveButtonClick: (() -> Unit)?,
+        isCancelable: Boolean,
+    ) {
+        AlertDialog.Builder(context)
+            .setTitle(titleResId)
+            .setPositiveButton(positiveButtonTextResId) { dialog, _ ->
+                onPositiveButtonClick?.invoke()
+                dialog.dismiss()
+            }.apply {
+                if (messageResId != null) {
+                    setMessage(messageResId)
+                }
+            }
+            .setCancelable(isCancelable)
+    }
+
+    override fun showAlertDialog(
+        context: Context,
+        titleResId: Int,
         messageResId: Int,
         positiveButtonTextResId: Int,
         onPositiveButtonClick: (() -> Unit)?,

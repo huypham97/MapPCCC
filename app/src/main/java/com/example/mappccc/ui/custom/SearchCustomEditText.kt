@@ -18,7 +18,7 @@ import com.example.mappccc.databinding.ViewCustomSearchEditTextBinding
 import com.example.mappccc.ui.base.BaseActivity
 import com.example.mappccc.utils.extentions.dpToPx
 import com.example.mappccc.utils.system.KeyboardUtility
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class SearchCustomEditText @JvmOverloads constructor(
     private val ctx: Context, attrs: AttributeSet? = null

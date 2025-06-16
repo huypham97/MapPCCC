@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.widget.Toast
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.RouterManager
+import com.example.mappccc.ui.base.showSuccessNotification
 import com.example.mappccc.ui.base.showWarningNotification
 import com.example.mappccc.ui.home.view.MainFragmentDirections
 import com.example.mappccc.ui.maptype.view.MapTypeBottomSheetFragment
@@ -24,6 +25,10 @@ interface MainRouter {
     )
 
     fun showWarningNotification()
+
+    fun showNoFiresMessage()
+
+    fun showSuccessFireExtinguishNotification()
 }
 
 class MainRouterImpl @Inject constructor(
@@ -62,18 +67,33 @@ class MainRouterImpl @Inject constructor(
         routerManager.activity?.let { context ->
             routerManager.showAlertDialog(
                 context = context,
-                title = context.getString(R.string.title_mark_fire),
-                message = context.getString(R.string.message_mark_string),
-                positiveButtonText = context.getString(R.string.text_yes),
+                title = CommonUtils.getString(R.string.title_mark_fire),
+                message = CommonUtils.getString(R.string.message_mark_string),
+                positiveButtonText = CommonUtils.getString(R.string.text_yes),
                 onPositiveButtonClick = onPositiveClick,
-                negativeButtonText = context.getString(R.string.text_no),
+                negativeButtonText = CommonUtils.getString(R.string.text_no),
                 onNegativeButtonClick = onNegativeClick,
-                isCancelable = true,
+                isCancelable = false,
             )
         }
     }
 
     override fun showWarningNotification() {
         routerManager.showWarningNotification(CommonUtils.getString(R.string.notify_remove_old_fire_point))
+    }
+
+    override fun showNoFiresMessage() {
+        routerManager.activity?.let { context ->
+            routerManager.showAlertDialog(
+                context = context,
+                titleResId = R.string.title_no_fires,
+                messageResId = null,
+                isCancelable = false,
+            )
+        }
+    }
+
+    override fun showSuccessFireExtinguishNotification() {
+        routerManager.showSuccessNotification(CommonUtils.getString(R.string.notify_fire_extinguish_success))
     }
 }

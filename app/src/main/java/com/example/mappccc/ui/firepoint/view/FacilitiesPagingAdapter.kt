@@ -8,7 +8,7 @@ import com.example.mappccc.domain.entities.DestinationNearbyDomainEntity
 import com.example.mappccc.ui.base.BasePagingAdapter
 import com.example.mappccc.ui.base.BaseViewHolder
 import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
-import com.example.tachiyomi_clone.utils.view.setOnSafeClickListener
+import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class FacilitiesPagingAdapter :
     BasePagingAdapter<ItemFacilityBinding, DestinationNearbyDomainEntity>(COMPARATOR) {

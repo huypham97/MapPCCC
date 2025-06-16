@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.example.mappccc.utils.Logger
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.libraries.navigation.NavigationApi
@@ -17,7 +18,6 @@ import com.google.android.libraries.navigation.Navigator
 import com.google.android.libraries.navigation.RoadSnappedLocationProvider
 import com.google.android.libraries.navigation.SimulationOptions
 import com.google.android.libraries.navigation.SupportNavigationFragment
-import com.google.android.libraries.navigation.TimeAndDistance
 import com.google.android.libraries.navigation.Waypoint
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -352,8 +352,15 @@ class NavigationManager private constructor() {
                 }
 
                 // Get times and distances
-                val timesAndDistances = navigator?.timeAndDistanceList ?: emptyList()
-                routeCallback?.onRouteReady(timesAndDistances, boundsBuilder.build())
+                navigator?.timeAndDistanceList?.first()?.let {
+                    routeCallback?.onRouteReady(
+                        distance = it.meters,
+                        duration = it.seconds,
+                        bounds = boundsBuilder.build(),
+                    )
+                } ?: run {
+                    Logger.e(TAG, "No route found")
+                }
             }
 
             Navigator.RouteStatus.NO_ROUTE_FOUND -> {
@@ -630,7 +637,7 @@ class NavigationManager private constructor() {
      * Route callback interface
      */
     interface RouteCallback {
-        fun onRouteReady(timesAndDistances: List<TimeAndDistance>, bounds: LatLngBounds? = null)
+        fun onRouteReady(duration: Int, distance: Int, bounds: LatLngBounds? = null)
         fun onRouteError(error: NavigationError, message: String)
     }
 
