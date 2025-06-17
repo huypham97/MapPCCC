@@ -46,6 +46,7 @@ data class MainViewState(
     val route: Route? = null,
     val currentRoute: DirectionsResult = DirectionsResult(),
     val isNavigationActive: Boolean = false,
+    val isSimulationActive: Boolean = false,
 )
 
 sealed class MainEvent {

@@ -8,7 +8,6 @@ import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogDirectionBinding
 import com.example.mappccc.ui.base.BaseFragment
 import com.example.mappccc.ui.home.view.MainFragment
-import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
 import com.example.mappccc.utils.StringUtils.toFormattedDurationMin
@@ -55,15 +54,17 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
         binding.ivClose.setOnSafeClickListener {
             (parentFragment as? MainFragment)?.hideBottomSheet()
+            mainViewModel.updateUiState { copy(isNavigationActive = false) }
         }
 
         binding.btnStartNavigation.setOnSafeClickListener {
-            mainViewModel.updateUiState { copy(isNavigationActive = true) }
             (parentFragment as? MainFragment)?.hideBottomSheet()
+            mainViewModel.updateUiState { copy(isNavigationActive = true) }
         }
 
         binding.llCoordinates.setOnSafeClickListener {
             mainViewModel.goToSearchScreen(isFromSearchBar = false)
+            mainViewModel.updateUiState { copy(isNavigationActive = false) }
         }
     }
 

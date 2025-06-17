@@ -34,7 +34,6 @@ import com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetFrag
 import com.example.mappccc.ui.direction.DirectionBottomSheetFragment
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
-import com.example.mappccc.ui.home.model.MapConfig
 import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
@@ -50,7 +49,6 @@ import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
-import com.google.android.libraries.navigation.Navigator
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.math.min
@@ -160,6 +158,9 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
                 // Rebind the router manager.
                 bindRouterManager()
+                // Force to update navigation ui
+                onChangeNavigationModeState(viewModel.uiState.value.isNavigationActive)
+
                 Logger.d(TAG, "Bottom sheet hidden")
             }
             .setOnShownCallback {
@@ -252,11 +253,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             state = Lifecycle.State.CREATED,
             mapper = { it.isNavigationActive }
         ) { isNavigationActive ->
-            if (isNavigationActive) {
-                startNavigationMode()
-            } else {
-                stopNavigationMode()
-            }
+            onChangeNavigationModeState(isNavigationActive)
         }
 
         mapTypeBottomSheetViewModel.uiState.observe(
@@ -401,9 +398,17 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
     }
 
+    private fun onChangeNavigationModeState(isNavigationActive: Boolean) {
+        if (isNavigationActive) {
+            startNavigationMode()
+        } else {
+            stopNavigationMode()
+        }
+    }
+
     override fun stopNavigationMode() {
         super.stopNavigationMode()
-        viewModel.updateUiState { copy(isNavigationActive = false) }
+        viewModel.updateUiState { copy(isNavigationActive = false, isSimulationActive = false) }
         binding.groupViewNormalMode.isVisible = true
     }
 
@@ -411,6 +416,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         super.startNavigationMode()
         bottomSheetController.hide()
         binding.groupViewNormalMode.isVisible = false
+        viewModel.updateUiState { copy(isSimulationActive = true) }
     }
 
     override fun onRouteReady(duration: Int, distance: Int, bounds: LatLngBounds?) {
@@ -606,6 +612,11 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     }
 
     override fun onMapClicked(latLng: LatLng) {
+        if (viewModel.uiState.value.isSimulationActive) {
+            Logger.d(TAG, "Map click ignored - simulation is active")
+            return
+        }
+
         super.onMapClicked(latLng)
 
         // Prevent adding marker if the click is on the visible bottom sheet
