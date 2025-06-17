@@ -7,10 +7,16 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RelativeLayout
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.updatePadding
 import androidx.databinding.ViewDataBinding
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.widget.ViewPager2
 import com.example.mappccc.R
 import com.example.mappccc.data.permission.PermissionManager
 import com.example.mappccc.domain.model.Location
@@ -29,6 +35,8 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
+import com.google.android.libraries.navigation.CustomControlPosition
+import com.google.android.libraries.navigation.Navigator
 import com.google.android.libraries.navigation.SupportNavigationFragment
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -54,7 +62,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     protected abstract val viewModel: BaseMapViewModel<*, *>
 
     protected var googleMap: GoogleMap? = null
-    private var navigationFragment: SupportNavigationFragment? = null
+    protected lateinit var navigationFragment: SupportNavigationFragment
 
     protected open val mapConfig = MapConfig()
 
@@ -64,9 +72,15 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     // Current route polyline displayed on the map
     private var currentRoutePolyline: Polyline? = null
 
+    // Location permission granted flag
+    private var locationPermissionGranted = false
+
+    private var cancelNavigationControl: View? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupLocationPermissionLauncher()
+        initNavFragment()
         setupNavigationManager()
     }
 
@@ -80,14 +94,42 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         }
     }
 
+    private fun initNavFragment() {
+        navigationFragment = SupportNavigationFragment.newInstance()
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
         val rootView = super.onCreateView(inflater, container, savedInstanceState)
-        setupMapFragment()
+        checkPermissionsAndStartNavigationFlow()
         return rootView
+    }
+
+    private fun checkPermissionsAndStartNavigationFlow() {
+        locationPermissionGranted = permissionManager.hasLocationPermissions()
+
+        if (locationPermissionGranted) {
+            Log.d(TAG, "Location permission already granted")
+            initializeNavigationSdk()
+        } else {
+            Log.d(TAG, "Requesting location permissions")
+            requestLocationPermissions()
+        }
+    }
+
+    private fun initializeNavigationSdk() {
+        if (!locationPermissionGranted) {
+            return
+        }
+
+        // Setup map fragment if not already done
+        setupMapFragment()
+
+        // Update NavigationManager permission state
+        navigationManager.checkLocationPermission(requireContext())
     }
 
     /**
@@ -95,23 +137,11 @@ abstract class BaseMapFragment<B : ViewDataBinding>
      */
     private fun setupMapFragment() {
         val mapContainerId = getMapContainerId()
-        var tempNavigationFragment =
-            childFragmentManager.findFragmentById(mapContainerId) as? SupportNavigationFragment
-
-        when {
-            tempNavigationFragment != null -> {
-                navigationFragment = tempNavigationFragment
-                navigationFragment?.getMapAsync(this)
-            }
-
-            else -> {
-                tempNavigationFragment = SupportNavigationFragment.newInstance()
-                childFragmentManager.beginTransaction()
-                    .replace(mapContainerId, tempNavigationFragment)
-                    .commit()
-                navigationFragment = tempNavigationFragment
-                navigationFragment?.getMapAsync(this)
-            }
+        if (!navigationFragment.isAdded) {
+            childFragmentManager.beginTransaction()
+                .replace(mapContainerId, navigationFragment)
+                .commitAllowingStateLoss()
+            navigationFragment.getMapAsync(this)
         }
     }
 
@@ -119,21 +149,53 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         requestLocationPermissionsLauncher = permissionManager.registerForMultiplePermissions(
             this,
             onResult = { granted, denied, permanentlyDenied ->
-                if (granted.contains(PermissionManager.ACCESS_FINE_LOCATION) ||
-                    granted.contains(PermissionManager.ACCESS_COARSE_LOCATION)
-                ) {
+                locationPermissionGranted =
+                    granted.contains(PermissionManager.ACCESS_FINE_LOCATION) ||
+                            granted.contains(PermissionManager.ACCESS_COARSE_LOCATION)
+
+                if (locationPermissionGranted) {
                     Log.d(TAG, "Location permissions granted.")
-                    initMapAndNavigatorDependentFeatures()
+                    initializeNavigationSdk()
                 } else {
                     Log.w(
                         TAG,
                         "Location permissions denied. Denied: $denied, Permanently: $permanentlyDenied"
                     )
                     handleLocationPermissionDenied(permanentlyDenied)
-                    viewModel.onMapReady()
+                    // Show map without location features
+                    setupMapFragment()
                 }
             }
         )
+    }
+
+    private fun handleLocationPermissionDenied(permanentlyDenied: List<String>) {
+        if (permanentlyDenied.isNotEmpty()) {
+            permissionManager.showPermanentlyDeniedDialog(
+                requireActivity(),
+                permanentlyDenied,
+                messagePrefix = "Location permission is required to show your position on the map and provide location-based features."
+            )
+        } else {
+            displayMessage("Location permission needed to show the map centered on you.")
+        }
+    }
+
+    override fun onMapReady(map: GoogleMap) {
+        if (googleMap != null) return
+        this.googleMap = map
+        Log.d(TAG, "GoogleMap is ready.")
+
+        viewModel.onMapReady()
+
+        if (permissionManager.hasLocationPermissions()) {
+            Log.d(TAG, "Location permission already granted onMapReady.")
+            initMapAndNavigatorDependentFeatures()
+        } else {
+            Log.d(TAG, "Requesting location permissions onMapReady.")
+            setupMapUISettings(map)
+            setupMapEventListeners(map)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -148,51 +210,35 @@ abstract class BaseMapFragment<B : ViewDataBinding>
                     setupMapUISettings(map)
                     setupMapEventListeners(map)
 
-                    navigationFragment?.let {
-                        navigationManager.setNavigationFragment(it)
-                        map.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_HEADING_UP)
+                    navigationFragment.let { navFragment ->
+                        navigationManager.setNavigationFragment(navFragment)
+                        map.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_NORTH_UP)
+                        navFragment.isNavigationUiEnabled = false
+                        setupNavigationControls()
                     }
 
                     viewModel.onMapReady()
-                } ?: run {
-                    Log.e(TAG, "GoogleMap was null when Navigator became ready.")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error waiting for Navigator to be ready: ${e.message}", e)
-                viewModel.onMapReady()
                 showError("Navigation features could not be initialized: ${e.message}")
             }
         }
     }
 
-    private fun handleLocationPermissionDenied(permanentlyDenied: List<String>) {
-        if (permanentlyDenied.isNotEmpty()) {
-            permissionManager.showPermanentlyDeniedDialog(
-                requireActivity(),
-                permanentlyDenied,
-                messagePrefix = "Location permission is required to show your position on the map and provide location-based features."
-            )
-        } else {
-            Toast.makeText(
-                requireContext(),
-                "Location permission is needed to show the map centered on you.",
-                Toast.LENGTH_LONG
-            ).show()
-        }
+    private fun setupNavigationControls() {
+        cancelNavigationControl = createCancelNavigationControl()
     }
 
-    override fun onMapReady(map: GoogleMap) {
-        if (googleMap != null) return
-        this.googleMap = map
-        Log.d(TAG, "GoogleMap is ready.")
+    private fun createCancelNavigationControl(): View {
+        val controlView = LayoutInflater.from(requireContext())
+            .inflate(R.layout.view_cancel_navigation_control, null)
 
-        if (permissionManager.hasLocationPermissions()) {
-            Log.d(TAG, "Location permission already granted onMapReady.")
-            initMapAndNavigatorDependentFeatures()
-        } else {
-            Log.d(TAG, "Requesting location permissions onMapReady.")
-            requestLocationPermissions()
+        controlView.setOnClickListener {
+            stopNavigationMode()
         }
+
+        return controlView
     }
 
     override fun initObserver() {
@@ -314,7 +360,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
 
     @SuppressLint("MissingPermission")
     protected fun enableMyLocationOnMap() {
-        if (permissionManager.hasLocationPermissions()) {
+        if (locationPermissionGranted && permissionManager.hasLocationPermissions()) {
             googleMap?.isMyLocationEnabled = true
         } else {
             Log.w(TAG, "Cannot enable MyLocation layer: Location permission missing.")
@@ -410,9 +456,11 @@ abstract class BaseMapFragment<B : ViewDataBinding>
 
     override fun onDestroy() {
         super.onDestroy()
-        googleMap = null
-        navigationFragment = null
+        if (navigationManager.getNavigator() != null) {
+            navigationManager.getNavigator()?.stopGuidance()
+        }
         navigationManager.cleanup()
+        googleMap = null
     }
 
     /**
@@ -443,6 +491,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
      */
     protected open fun onNavigationStarted(route: Route) {
         Logger.d(TAG, "BaseMapFragment: Navigation started for route: $route")
+        navigationManager.stopNavigation()
     }
 
     override fun onNavigationStopped() {
@@ -537,6 +586,11 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }
 
+    private fun displayMessage(message: String) {
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        Log.d(TAG, message)
+    }
+
     protected abstract fun hasFirePointMarker(): Boolean
 
     protected abstract fun addFirePointMarker(position: LatLng): Boolean
@@ -544,21 +598,124 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     /**
      * Stop navigation and return to normal map mode
      */
-    fun stopNavigationMode() {
-        navigationManager.stopNavigationAndReturnToMapMode()
+    @SuppressLint("MissingPermission")
+    protected open fun stopNavigationMode() {
+        navigationManager.getNavigator()?.let { navigator ->
+            navigator.stopGuidance()
+            navigator.clearDestinations()
+            navigator.simulator?.unsetUserLocation()
+        }
 
         // Clear any route polylines from the regular map
         clearRoute()
 
-        // Reset map camera to normal behavior
-        resetMapToNormalMode()
+        googleMap?.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_NORTH_UP)
+        navigationManager.apply {
+            setAudioGuidance(false)
+            stopNavigationAndReturnToMapMode()
+        }
+
+        // Reset navigation fragment UI to disabled state
+        if (::navigationFragment.isInitialized && navigationFragment.isAdded) {
+            navigationFragment.apply {
+                isNavigationUiEnabled = false
+                setupNavigationModeInsets(false)
+            }
+        }
     }
 
-    /**
-     * Reset map camera behavior to normal mode
-     */
-    private fun resetMapToNormalMode() {
-        // TODO: update to normal mode
+    @SuppressLint("MissingPermission")
+    protected open fun startNavigationMode() {
+        googleMap?.followMyLocation(GoogleMap.CameraPerspective.TILTED)
+        navigationManager.setAudioGuidance(true)
+        navigationFragment.apply {
+            isNavigationUiEnabled = true
+            setCustomControl(cancelNavigationControl, CustomControlPosition.BOTTOM_END_BELOW)
+            setupNavigationModeInsets(true)
+        }
+
+        // For debug purposes
+        navigationManager.enableSimulation()
+    }
+
+    private fun setupNavigationModeInsets(isNavigation: Boolean) {
+        navigationFragment.view?.let { navView ->
+            ViewCompat.setOnApplyWindowInsetsListener(navView) { view, insets ->
+                val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                if (isNavigation) {
+                    applyHeaderPadding(view, systemBars.top)
+                }
+                insets
+            }
+            ViewCompat.requestApplyInsets(navView)
+        }
+    }
+
+    private fun applyHeaderPadding(navView: View, statusBarHeight: Int) {
+        // Tìm và apply padding cho các navigation UI components
+        findAndPaddingNavigationHeader(navView, statusBarHeight)
+    }
+
+    private fun findAndPaddingNavigationHeader(view: View, statusBarHeight: Int) {
+        when (view) {
+            is ViewGroup -> {
+                // Tìm header container trong navigation UI
+                if (isNavigationHeaderContainer(view)) {
+                    view.updatePadding(top = statusBarHeight)
+                    return
+                }
+
+                // Recursively check children
+                for (i in 0 until view.childCount) {
+                    findAndPaddingNavigationHeader(view.getChildAt(i), statusBarHeight)
+                }
+            }
+        }
+    }
+
+    private fun isNavigationHeaderContainer(view: ViewGroup): Boolean {
+        return view is ViewPager2
+    }
+
+    override fun onError(error: NavigationManager.NavigationError, message: String) {
+        when (error) {
+            NavigationManager.NavigationError.NOT_AUTHORIZED -> displayMessage(
+                "Error loading Navigation SDK: API key invalid or not authorized to use Navigation SDK."
+            )
+
+            NavigationManager.NavigationError.TERMS_NOT_ACCEPTED -> displayMessage(
+                "Error loading Navigation SDK: User did not accept Navigation Terms of Use."
+            )
+
+            NavigationManager.NavigationError.LOCATION_PERMISSION_MISSING -> displayMessage(
+                "Error loading Navigation SDK: Missing location permission."
+            )
+
+            else -> displayMessage("Error loading Navigation SDK: $message")
+        }
+    }
+
+    override fun onNavigatorReady(navigator: Navigator) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onArrival(waypointTitle: String, isFinalDestination: Boolean) {
+        Log.d(TAG, "Arrived at waypoint: $waypointTitle")
+        if (isFinalDestination) {
+            stopNavigationMode()
+        }
+    }
+
+    override fun onRemainingTimeOrDistanceChanged() {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRoadSnappedLocationChanged(location: android.location.Location) {
+        // TODO("Not yet implemented")
+    }
+
+    override fun onRawLocationChanged(location: android.location.Location) {
+        // TODO("Not yet implemented")
     }
 
     companion object {

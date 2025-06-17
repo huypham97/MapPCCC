@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.example.mappccc.BuildConfig
 import com.example.mappccc.utils.Logger
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
@@ -57,23 +58,11 @@ class NavigationManager private constructor() {
     var isJourneyInProgress: Boolean = false
         private set
     var isLocationPermissionGranted: Boolean = false
-        set(value) {
-            field = value
-            if (value && !isNavigatorReady) {
-                // Re-initialize if permission was just granted
-                lastContext?.let { context ->
-                    lastCallback?.let { callback ->
-                        initializeNavigationSdk(context, callback)
-                    }
-                }
-            }
-        }
 
     // Listeners
     private var arrivalListener: Navigator.ArrivalListener? = null
     private var routeChangedListener: Navigator.RouteChangedListener? = null
-    private var remainingTimeOrDistanceChangedListener: Navigator.RemainingTimeOrDistanceChangedListener? =
-        null
+    private var remainingTimeOrDistanceChangedListener: Navigator.RemainingTimeOrDistanceChangedListener? = null
     private var locationListener: RoadSnappedLocationProvider.LocationListener? = null
 
     // Callbacks
@@ -93,7 +82,11 @@ class NavigationManager private constructor() {
         this.lastContext = activity
         this.lastCallback = callback
         this.applicationContext = activity.application
-        initializeNavigationSdk(activity, callback)
+        checkLocationPermission(activity)
+
+        if (isLocationPermissionGranted) {
+            initializeNavigationSdk(activity, callback)
+        }
     }
 
     /**
@@ -104,30 +97,56 @@ class NavigationManager private constructor() {
         this.lastContext = application
         this.lastCallback = callback
         this.applicationContext = application
-        initializeNavigationSdk(application, callback)
+        checkLocationPermission(application)
+
+        if (isLocationPermissionGranted) {
+            initializeNavigationSdk(application, callback)
+        }
     }
 
     /**
      * Check location permission
      */
-    private fun checkLocationPermission(context: Context) {
+    fun checkLocationPermission(context: Context) {
+        val wasGranted = isLocationPermissionGranted
         isLocationPermissionGranted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        ) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+
+        // If permission was just granted and we haven't initialized yet
+        if (!wasGranted && isLocationPermissionGranted && !isNavigatorReady) {
+            lastContext?.let { ctx ->
+                lastCallback?.let { callback ->
+                    initializeNavigationSdk(ctx, callback)
+                }
+            }
+        }
     }
 
     /**
      * Initialize Navigation SDK with Activity
      */
     private fun initializeNavigationSdk(activity: Activity, callback: NavigationCallback) {
+        if (!isLocationPermissionGranted) {
+            Log.w(TAG, "Cannot initialize Navigation SDK: Location permission not granted")
+            callback.onError(NavigationError.LOCATION_PERMISSION_MISSING, "Location permission not granted")
+            return
+        }
+
         NavigationApi.getNavigator(activity, object : NavigationApi.NavigatorListener {
             override fun onNavigatorReady(navigator: Navigator) {
                 this@NavigationManager.navigator = navigator
                 isNavigatorReady = true
                 Log.d(TAG, "Navigator ready")
                 callback.onNavigatorReady(navigator)
-                _navigatorReadyDeferred.complete(navigator)
+                if (!_navigatorReadyDeferred.isCompleted) {
+                    _navigatorReadyDeferred.complete(navigator)
+                }
             }
 
             override fun onError(errorCode: Int) {
@@ -135,9 +154,11 @@ class NavigationManager private constructor() {
                 val message = getErrorMessage(errorCode)
                 Log.e(TAG, "Navigation SDK error: $message")
                 callback.onError(error, message)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
+                if (!_navigatorReadyDeferred.isCompleted) {
+                    _navigatorReadyDeferred.completeExceptionally(
+                        RuntimeException("Navigation SDK initialization failed: $message")
+                    )
+                }
             }
         })
     }
@@ -146,15 +167,21 @@ class NavigationManager private constructor() {
      * Initialize Navigation SDK with Application
      */
     private fun initializeNavigationSdk(application: Application, callback: NavigationCallback) {
+        if (!isLocationPermissionGranted) {
+            Log.w(TAG, "Cannot initialize Navigation SDK: Location permission not granted")
+            callback.onError(NavigationError.LOCATION_PERMISSION_MISSING, "Location permission not granted")
+            return
+        }
+
         NavigationApi.getNavigator(application, object : NavigationApi.NavigatorListener {
             override fun onNavigatorReady(navigator: Navigator) {
                 this@NavigationManager.navigator = navigator
                 isNavigatorReady = true
                 Log.d(TAG, "Navigator ready")
                 callback.onNavigatorReady(navigator)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
+                if (!_navigatorReadyDeferred.isCompleted) {
+                    _navigatorReadyDeferred.complete(navigator)
+                }
             }
 
             override fun onError(errorCode: Int) {
@@ -162,9 +189,11 @@ class NavigationManager private constructor() {
                 val message = getErrorMessage(errorCode)
                 Log.e(TAG, "Navigation SDK error: $message")
                 callback.onError(error, message)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
+                if (!_navigatorReadyDeferred.isCompleted) {
+                    _navigatorReadyDeferred.completeExceptionally(
+                        RuntimeException("Navigation SDK initialization failed: $message")
+                    )
+                }
             }
         })
     }
@@ -174,16 +203,13 @@ class NavigationManager private constructor() {
      */
     private fun initializeNavigationSdk(context: Context, callback: NavigationCallback) {
         when (context) {
-            is Activity -> initializeNavigationSdkWithActivity(context, callback)
-            is Application -> initializeNavigationSdkWithApplication(context, callback)
+            is Activity -> initializeNavigationSdk(context, callback)
+            is Application -> initializeNavigationSdk(context, callback)
             else -> {
                 // Try to get Application from context
                 val application = context.applicationContext
                 if (application is Application) {
-                    initializeNavigationSdkWithApplication(application, callback)
-                    _navigatorReadyDeferred.completeExceptionally(
-                        RuntimeException("Navigation SDK initialization failed: $message")
-                    )
+                    initializeNavigationSdk(application, callback)
                 } else {
                     callback.onError(
                         NavigationError.INVALID_CONTEXT,
@@ -198,74 +224,25 @@ class NavigationManager private constructor() {
     }
 
     /**
-     * Helper method to initialize with Activity (to avoid method name collision)
-     */
-    private fun initializeNavigationSdkWithActivity(
-        activity: Activity,
-        callback: NavigationCallback
-    ) {
-        NavigationApi.getNavigator(activity, object : NavigationApi.NavigatorListener {
-            override fun onNavigatorReady(navigator: Navigator) {
-                this@NavigationManager.navigator = navigator
-                isNavigatorReady = true
-                Log.d(TAG, "Navigator ready")
-                callback.onNavigatorReady(navigator)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
-            }
-
-            override fun onError(errorCode: Int) {
-                val error = mapNavigationApiError(errorCode)
-                val message = getErrorMessage(errorCode)
-                Log.e(TAG, "Navigation SDK error: $message")
-                callback.onError(error, message)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
-            }
-        })
-    }
-
-    /**
-     * Helper method to initialize with Application (to avoid method name collision)
-     */
-    private fun initializeNavigationSdkWithApplication(
-        application: Application,
-        callback: NavigationCallback
-    ) {
-        NavigationApi.getNavigator(application, object : NavigationApi.NavigatorListener {
-            override fun onNavigatorReady(navigator: Navigator) {
-                this@NavigationManager.navigator = navigator
-                isNavigatorReady = true
-                Log.d(TAG, "Navigator ready")
-                callback.onNavigatorReady(navigator)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
-            }
-
-            override fun onError(errorCode: Int) {
-                val error = mapNavigationApiError(errorCode)
-                val message = getErrorMessage(errorCode)
-                Log.e(TAG, "Navigation SDK error: $message")
-                callback.onError(error, message)
-                _navigatorReadyDeferred.completeExceptionally(
-                    RuntimeException("Navigation SDK initialization failed: $message")
-                )
-            }
-        })
-    }
-
-    /**
      * Set navigation fragment
      */
     @SuppressLint("MissingPermission")
     fun setNavigationFragment(fragment: SupportNavigationFragment) {
         this.navigationFragment = fragment
         this.navigationFragment?.apply {
-            setRecenterButtonEnabled(false)
+            isNavigationUiEnabled = false
         }
+    }
+
+    /**
+     * Set audio guidance on/off
+     * @param enabled true to enable voice alerts and guidance, false to disable
+     */
+    fun setAudioGuidance(enabled: Boolean) {
+        navigator?.setAudioGuidance(
+            if (enabled) Navigator.AudioGuidance.VOICE_ALERTS_AND_GUIDANCE
+            else Navigator.AudioGuidance.SILENT
+        )
     }
 
     /**
@@ -277,6 +254,11 @@ class NavigationManager private constructor() {
     ) {
         if (!isNavigatorReady) {
             callback.onRouteError(NavigationError.NAVIGATOR_NOT_READY, "Navigator not ready")
+            return
+        }
+
+        if (!isLocationPermissionGranted) {
+            callback.onRouteError(NavigationError.LOCATION_PERMISSION_MISSING, "Location permission not granted")
             return
         }
 
@@ -338,12 +320,6 @@ class NavigationManager private constructor() {
                 isJourneyInProgress = true
                 registerNavigationListeners()
 
-                // Enable audio guidance
-                navigator?.setAudioGuidance(Navigator.AudioGuidance.SILENT)
-
-                // Start guidance
-//                navigator?.startGuidance()
-
                 val boundsBuilder = LatLngBounds.Builder()
                 navigator?.routeSegments?.forEach { segment ->
                     segment.latLngs?.forEach { latLng ->
@@ -392,12 +368,12 @@ class NavigationManager private constructor() {
 
                 navigationCallback?.onArrival(waypointTitle, arrivalEvent.isFinalDestination)
 
-                if (!arrivalEvent.isFinalDestination) {
-                    nav.continueToNextDestination()
-                    nav.startGuidance()
-                } else {
-                    isJourneyInProgress = false
-                }
+//                if (!arrivalEvent.isFinalDestination) {
+//                    nav.continueToNextDestination()
+//                    nav.startGuidance()
+//                } else {
+//                    isJourneyInProgress = false
+//                }
             }
             nav.addArrivalListener(arrivalListener)
 
@@ -468,9 +444,12 @@ class NavigationManager private constructor() {
      */
     fun enableSimulation(speedMultiplier: Float = 5.0f) {
         if (isJourneyInProgress) {
-            navigator?.simulator?.simulateLocationsAlongExistingRoute(
-                SimulationOptions().speedMultiplier(speedMultiplier)
-            )
+            navigator?.startGuidance()
+            if (BuildConfig.DEBUG) {
+                navigator?.simulator?.simulateLocationsAlongExistingRoute(
+                    SimulationOptions().speedMultiplier(speedMultiplier)
+                )
+            }
         }
     }
 
@@ -480,18 +459,11 @@ class NavigationManager private constructor() {
     fun stopNavigation() {
         if (isJourneyInProgress || navigator?.isGuidanceRunning == true) {
             navigator?.let { nav ->
-                // Stop guidance
                 nav.stopGuidance()
-
-                // Clear destinations to remove route from map
                 nav.clearDestinations()
-
-                // Remove listeners
+                nav.simulator?.unsetUserLocation()
                 removeListeners()
-
-                // Update state
                 isJourneyInProgress = false
-
                 Log.d(TAG, "Navigation stopped and cleaned up")
             }
         }
@@ -502,18 +474,11 @@ class NavigationManager private constructor() {
     fun stopNavigationAndReturnToMapMode() {
         navigator?.let { nav ->
             Log.d(TAG, "Navigation stopped and returned to map mode")
-            // Stop guidance
             nav.stopGuidance()
-
-            // Clear the route
             nav.clearDestinations()
-
-            // Remove listeners
+            nav.simulator?.unsetUserLocation()
             removeListeners()
-
-            // Update state
             isJourneyInProgress = false
-
             navigationCallback?.onNavigationStopped()
         }
     }
@@ -583,6 +548,7 @@ class NavigationManager private constructor() {
         lastCallback = null
         isNavigatorReady = false
         isJourneyInProgress = false
+        _navigatorReadyDeferred = CompletableDeferred()
     }
 
     /**

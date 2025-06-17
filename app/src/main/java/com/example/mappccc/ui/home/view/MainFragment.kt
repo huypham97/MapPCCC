@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -58,9 +59,6 @@ import kotlin.math.min
 class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
     private var tempPos = 0F
-
-    override val mapConfig: MapConfig
-        get() = super.mapConfig.copy(isMyLocationButtonEnabled = false)
 
     override val viewModel: MainViewModel by activityViewModels()
 
@@ -162,7 +160,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 mapMarkerManager.clearMarkers(type = MarkerType.SELECTED_LOCATION)
                 // Rebind the router manager.
                 bindRouterManager()
-                stopNavigationMode()
                 Logger.d(TAG, "Bottom sheet hidden")
             }
             .setOnShownCallback {
@@ -250,6 +247,18 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             filterChipAdapter.refreshList(it)
         }
 
+        viewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            state = Lifecycle.State.CREATED,
+            mapper = { it.isNavigationActive }
+        ) { isNavigationActive ->
+            if (isNavigationActive) {
+                startNavigationMode()
+            } else {
+                stopNavigationMode()
+            }
+        }
+
         mapTypeBottomSheetViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
             state = Lifecycle.State.CREATED,
@@ -264,7 +273,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             mapper = { it.layerStates }
         ) { layerStates ->
             Logger.d(TAG, "Layer states updated: ${layerStates.keys}")
-//            filterChipAdapter.refreshChipStates()
 
             layerStates.forEach { (layerTypeId, layerState) ->
                 when {
@@ -391,6 +399,18 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
             }
         }
+    }
+
+    override fun stopNavigationMode() {
+        super.stopNavigationMode()
+        viewModel.updateUiState { copy(isNavigationActive = false) }
+        binding.groupViewNormalMode.isVisible = true
+    }
+
+    override fun startNavigationMode() {
+        super.startNavigationMode()
+        bottomSheetController.hide()
+        binding.groupViewNormalMode.isVisible = false
     }
 
     override fun onRouteReady(duration: Int, distance: Int, bounds: LatLngBounds?) {
@@ -637,21 +657,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         bottomSheetController.show(BottomSheetType.DETAIL_LOCATION, bundle)
     }
 
-    override fun onNavigatorReady(navigator: Navigator) {
-        // TODO("Not yet implemented")
-    }
-
-    override fun onError(
-        error: NavigationManager.NavigationError,
-        message: String
-    ) {
-        // TODO("Not yet implemented")
-    }
-
-    override fun onArrival(waypointTitle: String, isFinalDestination: Boolean) {
-        // TODO("Not yet implemented")
-    }
-
     override fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {
         viewModel.updateUiState {
             copy(
@@ -663,21 +668,8 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
     }
 
-    override fun onRemainingTimeOrDistanceChanged() {
-        // TODO("Not yet implemented")
-    }
-
-    override fun onRoadSnappedLocationChanged(location: android.location.Location) {
-        // TODO("Not yet implemented")
-    }
-
-    override fun onRawLocationChanged(location: android.location.Location) {
-        // TODO("Not yet implemented")
-    }
-
     override fun onNavigationStarted(route: Route) {
         super.onNavigationStarted(route)
-        navigationManager.stopNavigation()
         showDirectBottomSheetFragment(
             duration = route.duration.toInt(),
             distance = route.distance.toInt(),

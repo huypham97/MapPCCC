@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:padding="@dimen/et_dimen_16">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/text_exit"
+        android:paddingVertical="@dimen/et_dimen_8"
+        android:paddingHorizontal="@dimen/et_dimen_16"
+        android:gravity="center"
+        android:elevation="@dimen/et_dimen_4"
+        android:background="@drawable/bg_red_corner_8"
+        android:textColor="@android:color/white"
+        android:textSize="@dimen/et_text_size_16"
+        android:fontFamily="@font/roboto_bold" />
+
+</LinearLayout>

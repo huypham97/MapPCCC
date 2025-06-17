@@ -45,6 +45,7 @@ data class MainViewState(
     val layerStates: Map<String, LayerState> = emptyMap(),
     val route: Route? = null,
     val currentRoute: DirectionsResult = DirectionsResult(),
+    val isNavigationActive: Boolean = false,
 )
 
 sealed class MainEvent {

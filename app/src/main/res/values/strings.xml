@@ -46,6 +46,7 @@
     <string name="text_resource">Nguồn lực</string>
     <string name="text_extinguished">Đã dập tắt</string>
     <string name="text_distance_brackets">(%s)</string>
+    <string name="text_exit">Thoát</string>
 
     <string name="notify_cannot_determine_current_location">Không thể xác định vị trí hiện tại!</string>
     <string name="notify_remove_old_fire_point">Vui lòng đánh dấu điểm hỏa hoạn cũ đã được dập đám cháy trước khi thêm điểm mới</string>

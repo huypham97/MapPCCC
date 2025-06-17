@@ -14,9 +14,8 @@
             android:layout_height="match_parent">
 
             <!-- Map Fragment -->
-            <androidx.fragment.app.FragmentContainerView
+            <FrameLayout
                 android:id="@+id/map"
-                android:name="com.google.android.libraries.navigation.SupportNavigationFragment"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
@@ -107,8 +106,8 @@
                     android:clipToPadding="false"
                     android:orientation="horizontal"
                     android:paddingVertical="@dimen/et_dimen_4"
-                    tools:itemCount="10"
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:itemCount="10"
                     tools:listitem="@layout/item_filter_chip" />
 
             </LinearLayout>
@@ -186,6 +185,12 @@
                 android:src="@drawable/ic_arrow_sign"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
+
+            <androidx.constraintlayout.widget.Group
+                android:id="@+id/group_view_normal_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:constraint_referenced_ids="ll_top_container, btn_layer_stack, btn_mark_fire_place, btn_my_location, btn_direction" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
