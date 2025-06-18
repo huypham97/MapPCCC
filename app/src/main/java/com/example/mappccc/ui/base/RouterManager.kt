@@ -79,6 +79,7 @@ interface RouterManager {
         targetActivityClass: Class<out Activity>,
         extras: Bundle? = null,
         flags: Int? = null,
+        finishCurrent: Boolean,
     )
 
     fun startActivity(

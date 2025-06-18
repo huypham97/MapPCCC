@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.home.view
 
+import android.R.attr.duration
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -502,6 +503,14 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
 
         binding.btnMarkFirePlace.setOnSafeClickListener {
             viewModel.handleClickMarkFirePlace(hasFirePointMarker())
+        }
+
+        binding.btnDirection.setOnSafeClickListener {
+            showDirectBottomSheetFragment(
+                duration = -1,
+                distance = -1,
+                type = DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
+            )
         }
     }
 

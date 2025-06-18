@@ -5,11 +5,15 @@ import com.example.mappccc.BuildConfig
 import com.example.mappccc.data.di.qualifier.AuthorizedHttpClient
 import com.example.mappccc.data.di.qualifier.GoogleApiHttpClient
 import com.example.mappccc.data.di.qualifier.GoogleApiRetrofit
+import com.example.mappccc.data.di.qualifier.LoginHttpClient
+import com.example.mappccc.data.di.qualifier.LoginRetrofit
 import com.example.mappccc.data.di.qualifier.MainRetrofit
 import com.example.mappccc.data.network.common.GoogleApiInterceptor
+import com.example.mappccc.data.network.common.LoginInterceptor
 import com.example.mappccc.data.network.common.NetworkInterceptor
 import com.example.mappccc.data.network.common.ResultCallAdapterFactory
 import com.example.mappccc.data.network.service.HomeService
+import com.example.mappccc.data.network.service.LoginService
 import com.example.mappccc.utils.NetworkConstants
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -25,7 +29,6 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
-import kotlin.jvm.java
 
 
 @Module
@@ -52,8 +55,32 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @LoginHttpClient
+    fun provideLoginOkHttpClient(
+        cache: Cache,
+        loginInterceptor: LoginInterceptor,
+    ): OkHttpClient {
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .cache(cache)
+            .addInterceptor(loginInterceptor)
+
+        if (BuildConfig.DEBUG) {
+            val loggingInterceptor = HttpLoggingInterceptor()
+            loggingInterceptor.level = HttpLoggingInterceptor.Level.BODY
+            builder.addInterceptor(loggingInterceptor)
+        }
+
+        return builder.build()
+    }
+
+    @Provides
+    @Singleton
     @AuthorizedHttpClient
-    fun provideOkHttpClient(
+    fun provideAuthorizedOkHttpClient(
         cache: Cache,
         networkInterceptor: NetworkInterceptor,
     ): OkHttpClient {
@@ -116,6 +143,22 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @LoginRetrofit
+    fun provideLoginRetrofit(
+        @LoginHttpClient httpClient: OkHttpClient,
+        gson: Gson,
+    ): Retrofit {
+        return Retrofit.Builder()
+            .client(httpClient)
+            .addConverterFactory(ScalarsConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .addCallAdapterFactory(ResultCallAdapterFactory())
+            .baseUrl(BASE_AUTH_URL)
+            .build()
+    }
+
+    @Provides
+    @Singleton
     @GoogleApiRetrofit
     fun provideGoogleApiRetrofit(
         @GoogleApiHttpClient httpClient: OkHttpClient,
@@ -134,4 +177,9 @@ object NetworkModule {
     @Singleton
     fun provideHomeService(@MainRetrofit retrofit: Retrofit): HomeService =
         retrofit.create(HomeService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideLoginService(@LoginRetrofit retrofit: Retrofit): LoginService =
+        retrofit.create(LoginService::class.java)
 }

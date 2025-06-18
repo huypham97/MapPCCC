@@ -13,11 +13,27 @@ class DataPreferences @Inject constructor(private val sharedPreferences: SharedP
 
     companion object {
         const val SESSION_ID = "SESSION_ID"
+        const val ACCESS_TOKEN = "ACCESS_TOKEN"
     }
 
     var sessionId by StringPreference(lazy { sharedPreferences }, SESSION_ID, "")
+
+    var accessToken by StringPreference(lazy { sharedPreferences }, ACCESS_TOKEN, null)
+
+    fun clearAuthData() {
+        accessToken = null
+    }
+
+    fun clearAllData() {
+        sharedPreferences.edit { clear() }
+    }
+
+    fun hasValidToken(): Boolean {
+        return !accessToken.isNullOrEmpty()
+    }
 }
 
+// Preference delegates
 class BooleanPreference(
     private val preferences: Lazy<SharedPreferences>,
     private val name: String,
@@ -63,5 +79,37 @@ class IntPreference(
 
     override fun setValue(thisRef: Any, property: KProperty<*>, value: Int) {
         preferences.value.edit { putInt(name, value) }
+    }
+}
+
+class LongPreference(
+    private val preferences: Lazy<SharedPreferences>,
+    private val name: String,
+    private val defaultValue: Long
+) : ReadWriteProperty<Any, Long> {
+
+    @WorkerThread
+    override fun getValue(thisRef: Any, property: KProperty<*>): Long {
+        return preferences.value.getLong(name, defaultValue)
+    }
+
+    override fun setValue(thisRef: Any, property: KProperty<*>, value: Long) {
+        preferences.value.edit { putLong(name, value) }
+    }
+}
+
+class FloatPreference(
+    private val preferences: Lazy<SharedPreferences>,
+    private val name: String,
+    private val defaultValue: Float
+) : ReadWriteProperty<Any, Float> {
+
+    @WorkerThread
+    override fun getValue(thisRef: Any, property: KProperty<*>): Float {
+        return preferences.value.getFloat(name, defaultValue)
+    }
+
+    override fun setValue(thisRef: Any, property: KProperty<*>, value: Float) {
+        preferences.value.edit { putFloat(name, value) }
     }
 }

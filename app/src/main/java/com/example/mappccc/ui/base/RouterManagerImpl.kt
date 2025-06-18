@@ -207,12 +207,14 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     override fun startActivity(
         targetActivityClass: Class<out Activity>,
         extras: Bundle?,
-        flags: Int?
+        flags: Int?,
+        finishCurrent: Boolean,
     ) {
         val intent = Intent(activity, targetActivityClass)
         extras?.let { intent.putExtras(it) }
         flags?.let { intent.flags = it }
         activity?.startActivity(intent)
+        if (finishCurrent) activity?.finish()
     }
 
     override fun startActivity(intent: Intent, finishCurrent: Boolean) {

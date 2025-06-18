@@ -37,7 +37,7 @@ class MainRouterImpl @Inject constructor(
     override fun showNetworkConnectionError() {
         Toast.makeText(
             routerManager.activity,
-            CommonUtils.getString(R.string.message_no_internet_connection),
+            CommonUtils.getString(R.string.notify_no_internet_connection),
             Toast.LENGTH_LONG,
         ).show()
     }

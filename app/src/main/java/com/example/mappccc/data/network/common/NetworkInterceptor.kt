@@ -1,13 +1,16 @@
 package com.example.mappccc.data.network.common
 
-import com.example.mappccc.utils.NetworkConstants
+import com.example.mappccc.data.local.prefs.DataPreferences
+import com.example.mappccc.data.network.annotation.NoAuth
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
+import retrofit2.Invocation
 import javax.inject.Inject
 
 class NetworkInterceptor @Inject constructor(
     private val connectionHelper: ConnectionHelper,
+    private val dataPreferences: DataPreferences,
 ) : Interceptor {
 
     @Throws(NoConnectivityException::class)
@@ -22,12 +25,21 @@ class NetworkInterceptor @Inject constructor(
 
     private fun buildNewRequestWithHeaders(request: Request): Request {
         return request.newBuilder().apply {
-            addAuthorizationHeader(this)
+            val invocation = request.tag(Invocation::class.java)
+            val hasNoAuth = invocation?.method()?.isAnnotationPresent(NoAuth::class.java) == true
+            if (!hasNoAuth) {
+                addAuthorizationHeader(this)
+            }
         }.build()
     }
 
     private fun addAuthorizationHeader(builder: Request.Builder): Request.Builder {
-        return builder.addHeader("Authorization", "Bearer ${NetworkConstants.TEMP_TOKEN}")
+        val token = dataPreferences.accessToken
+        return if (!token.isNullOrEmpty()) {
+            builder.addHeader("Authorization", "Bearer $token")
+        } else {
+            builder
+        }
     }
 
 }

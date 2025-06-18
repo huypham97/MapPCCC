@@ -9,3 +9,7 @@ annotation class AuthorizedHttpClient
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class GoogleApiHttpClient
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class LoginHttpClient

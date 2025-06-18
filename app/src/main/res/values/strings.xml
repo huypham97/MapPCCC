@@ -1,7 +1,5 @@
 <resources>
-    <string name="app_name">MapPCCC</string>
-
-    <string name="message_no_internet_connection">Không có kết nối internet. Vui lòng kiểm tra lại kết nối</string>
+    <string name="app_name">H114 Map</string>
 
     <string name="button_ok">OK</string>
     <string name="button_cancel">Cancel</string>
@@ -47,6 +45,7 @@
     <string name="text_extinguished">Đã dập tắt</string>
     <string name="text_distance_brackets">(%s)</string>
     <string name="text_exit">Thoát</string>
+    <string name="text_select_destination">Chọn điểm đến</string>
 
     <string name="notify_cannot_determine_current_location">Không thể xác định vị trí hiện tại!</string>
     <string name="notify_remove_old_fire_point">Vui lòng đánh dấu điểm hỏa hoạn cũ đã được dập đám cháy trước khi thêm điểm mới</string>
@@ -54,10 +53,16 @@
     <string name="notify_cannot_add_more">Không thể thêm điểm cháy</string>
     <string name="notify_cannot_find_direction">Không tìm thấy đường đi</string>
     <string name="notify_fire_extinguish_success">Đánh dấu dập tắt đám cháy thành công</string>
+    <string name="notify_no_internet_connection">Không có kết nối internet. Vui lòng kiểm tra lại kết nối</string>
+    <string name="notify_error_wrong_account">Tài khoản đăng nhập không đúng</string>
 
     <string name="message_mark_string">Bạn có muốn đánh dấu đây là đám cháy?</string>
     <string name="message_mark_fire_extinguished">Bạn có muốn đánh dấu đám cháy đã dập tắt?</string>
 
     <string name="permission_location_dialog_title">Location Permission Needed</string>
     <string name="permission_location_dialog_message">This app needs location access to show your current position on the map and for navigation features.</string>
+    <string name="text_password_forget">Quên mật khẩu</string>
+    <string name="text_login_button">Đăng nhập</string>
+    <string name="text_password_hint">Mật khẩu</string>
+    <string name="text_username_hint">Tên đăng nhập</string>
 </resources>
