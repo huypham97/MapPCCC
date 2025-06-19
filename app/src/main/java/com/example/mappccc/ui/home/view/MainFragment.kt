@@ -322,8 +322,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             }
         }
 
-
-
         viewModel.uiEvent.observeEvent(viewLifecycleOwner) { event ->
             when (event) {
                 is MainEvent.SelectLocationEvent -> {
@@ -508,7 +506,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.btnMyLocation.setOnSafeClickListener {
-            viewModel.getCurrentLocation()
+            handleMyLocationButtonClick()
         }
 
         binding.rlSearchContainer.setOnSafeClickListener {
