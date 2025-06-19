@@ -1,5 +1,7 @@
 package com.example.mappccc.data.di.module
 
+import com.example.mappccc.data.repository.auth.AuthRepository
+import com.example.mappccc.data.repository.auth.AuthRepositoryImpl
 import com.example.mappccc.data.repository.home.HomeRepository
 import com.example.mappccc.data.repository.home.HomeRepositoryImpl
 import com.example.mappccc.data.repository.search.SearchRepository
@@ -16,6 +18,12 @@ import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCaseImpl
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCase
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCaseImpl
+import com.example.mappccc.domain.usecase.IsLoggedInUseCase
+import com.example.mappccc.domain.usecase.IsLoggedInUseCaseImpl
+import com.example.mappccc.domain.usecase.LoginUseCase
+import com.example.mappccc.domain.usecase.LoginUseCaseImpl
+import com.example.mappccc.domain.usecase.RemoveAccessTokenUseCase
+import com.example.mappccc.domain.usecase.RemoveAccessTokenUseCaseImpl
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCaseImpl
 import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
@@ -33,7 +41,7 @@ import dagger.hilt.android.components.ViewModelComponent
 
 @Module
 @InstallIn(ViewModelComponent::class)
-abstract class HomeModuleDI {
+abstract class ViewModelModuleDI {
 
     @Binds
     abstract fun bindHomeRepository(
@@ -44,6 +52,11 @@ abstract class HomeModuleDI {
     abstract fun bindSearchRepository(
         searchRepositoryImpl: SearchRepositoryImpl
     ): SearchRepository
+
+    @Binds
+    abstract fun bindAuthRepository(
+        authRepositoryImpl: AuthRepositoryImpl
+    ): AuthRepository
 
     @Binds
     abstract fun bindGetAllLayerMapUseCase(
@@ -99,4 +112,19 @@ abstract class HomeModuleDI {
     abstract fun bindInitNavigationSdkUseCase(
         initNavigationSdkUseCaseImpl: InitNavigationSdkUseCaseImpl
     ): InitNavigationSdkUseCase
+
+    @Binds
+    abstract fun bindLoginUseCase(
+        loginUseCaseImpl: LoginUseCaseImpl
+    ): LoginUseCase
+
+    @Binds
+    abstract fun bindIsLoggedInUseCase(
+        isLoggedInUseCaseImpl: IsLoggedInUseCaseImpl
+    ): IsLoggedInUseCase
+
+    @Binds
+    abstract fun bindRemoveAccessTokenUseCase(
+        removeAccessTokenUseCaseImpl: RemoveAccessTokenUseCaseImpl
+    ): RemoveAccessTokenUseCase
 }

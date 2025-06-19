@@ -503,6 +503,18 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         binding.btnMarkFirePlace.setOnSafeClickListener {
             viewModel.handleClickMarkFirePlace(hasFirePointMarker())
         }
+
+        binding.btnDirection.setOnSafeClickListener {
+            showDirectBottomSheetFragment(
+                duration = -1,
+                distance = -1,
+                type = DirectionBottomSheetFragment.DIRECT_FROM_CURRENT_LOCATION_TYPE,
+            )
+        }
+
+        binding.btnSetting.setOnSafeClickListener {
+            viewModel.handleSettingClicked()
+        }
     }
 
     override fun hasFirePointMarker(): Boolean {

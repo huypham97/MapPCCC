@@ -3,7 +3,6 @@ package com.example.mappccc.data.repository.home
 import com.example.mappccc.data.model.request.DirectionsRequest
 import com.example.mappccc.data.model.request.NearbyLocationsRequest
 import com.example.mappccc.data.network.service.HomeService
-import com.example.mappccc.data.provider.ApiKeyProvider
 import com.example.mappccc.domain.entities.DestinationNearbyListDomainEntity
 import com.example.mappccc.domain.entities.GeoJsonDomainEntity
 import com.example.mappccc.domain.entities.LayerTypeDomainEntity
@@ -14,7 +13,6 @@ import javax.inject.Inject
 class HomeRepositoryImpl @Inject constructor(
     private val layerFactory: LayerFactory,
     private val homeService: HomeService,
-    private val apiKeyProvider: ApiKeyProvider,
 ) : HomeRepository {
     override fun getAllLayers(): List<LayerTypeDomainEntity> {
         return layerFactory.createAllLayerTypes()

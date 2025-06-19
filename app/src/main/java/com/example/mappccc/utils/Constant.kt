@@ -10,6 +10,7 @@ import com.example.mappccc.domain.entities.LayerTypeDomainEntity.WaterSource
 
 object Constant {
     const val SHARED_PREFS_FILENAME = "secret_shared_prefs"
+
     const val WATER_SOURCE_TYPE = "water_source"
     const val FIRE_HYDRANT_TYPE = "fire_hydrant"
     const val ORGANIZATION_TYPE = "organization"
@@ -27,6 +28,8 @@ object Constant {
     const val FIRE_EXPLOSION_HAZARD_FACILITY_TYPE = "fire_explosion_hazard_facility"
     const val SPECIALIZED_FIREFIGHTING_TEAM_TYPE = "specialized_firefighting_team"
     const val MEDICAL_FACILITY_TYPE = "medical_facility"
+
+    const val EMPTY = ""
 }
 
 enum class FacilityType(val value: Int, val layerTypeId: String, val iconPoi: Int) {

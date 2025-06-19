@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
+import com.example.mappccc.utils.Constant
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -72,7 +73,7 @@ class ConnectionHelper @Inject constructor(@ApplicationContext private val conte
                 return convertIntegerIPToStringIP(wifiInfo.ipAddress)
             }
         }
-        return ""
+        return Constant.EMPTY
     }
 
     private fun convertIntegerIPToStringIP(ip: Int): String {

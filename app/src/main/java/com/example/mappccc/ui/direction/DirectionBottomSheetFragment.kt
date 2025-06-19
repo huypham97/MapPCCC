@@ -1,6 +1,7 @@
 package com.example.mappccc.ui.direction
 
 import android.os.Bundle
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.LifecycleOwner
@@ -24,18 +25,18 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
     override fun getLifeCycleOwner(): LifecycleOwner = this
 
-    private var type: String = DIRECT_FROM_CURRENT_LOCATION_TYPE
+    private var directionType: String = DIRECT_FROM_CURRENT_LOCATION_TYPE
 
     override fun initData() {
         super.initData()
-        type = arguments?.getString(DIRECTION_KEY).toString()
+        directionType = arguments?.getString(DIRECTION_KEY).toString()
     }
 
     override fun initViews(savedInstanceState: Bundle?) {
         super.initViews(savedInstanceState)
 
         with(binding) {
-            when (type) {
+            when (directionType) {
                 DIRECT_FROM_CURRENT_LOCATION_TYPE -> {
                     groupDirectToMyLocation.isVisible = true
                     groupDirectToFirePlace.isVisible = false
@@ -103,6 +104,11 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
             lifecycleOwner = viewLifecycleOwner,
             mapper = { it.currentRoute.distance },
         ) { distance ->
+            binding.llRouteInfo.isVisible = distance > 0 && directionType == DIRECT_FROM_CURRENT_LOCATION_TYPE
+            binding.btnStartNavigation.isVisible = distance > 0 && directionType == DIRECT_FROM_CURRENT_LOCATION_TYPE
+            binding.tvCoordinates.isVisible = distance > 0 && directionType == DIRECT_FROM_CURRENT_LOCATION_TYPE
+            binding.tvCoordinatesHint.isGone = distance > 0 && directionType == DIRECT_FROM_CURRENT_LOCATION_TYPE
+
             binding.tvDistance.text = getString(
                 R.string.text_distance_brackets,
                 distance.toFormattedDistanceKm(),

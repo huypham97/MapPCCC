@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="bottom">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_white_round_top_corner"
+            android:clickable="true"
+            android:elevation="@dimen/et_dimen_8"
+            android:focusable="true"
+            android:orientation="vertical"
+            android:translationZ="@dimen/et_dimen_4">
+
+            <ImageView
+                android:layout_width="53dp"
+                android:layout_height="4dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/et_dimen_8"
+                android:scaleType="center"
+                android:src="@drawable/ic_line"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <ImageView
+                android:id="@+id/iv_close"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/et_dimen_30"
+                android:layout_marginEnd="@dimen/et_dimen_24"
+                android:background="?attr/actionBarItemBackground"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close_gray"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <LinearLayout
+                android:id="@+id/ll_container_button_logout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/et_dimen_16"
+                android:layout_marginTop="@dimen/et_dimen_8"
+                android:layout_marginBottom="@dimen/et_dimen_24"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/iv_close">
+
+                <ImageView
+                    android:layout_width="@dimen/et_dimen_24"
+                    android:layout_height="@dimen/et_dimen_24"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_exit"
+                    app:tint="@android:color/holo_red_light" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/et_dimen_4"
+                    android:fontFamily="@font/roboto_medium"
+                    android:text="@string/title_logout"
+                    android:textColor="@android:color/holo_red_light"
+                    android:textSize="@dimen/et_text_size_16" />
+
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </LinearLayout>
+
+</layout>

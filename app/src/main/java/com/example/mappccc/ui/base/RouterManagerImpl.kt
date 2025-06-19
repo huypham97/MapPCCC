@@ -23,6 +23,7 @@ import androidx.navigation.navOptions
 import com.example.mappccc.R
 import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.Logger
+import com.example.mappccc.utils.extentions.TAG
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -52,15 +53,30 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     private val pendingContinuations = mutableMapOf<String, CancellableContinuation<Bundle>>()
 
     override fun initNavController(navController: NavController?) {
+        Logger.d(TAG, "RouterManager: Initializing NavController")
         navControllerRef = navController?.let { WeakReference(it) }
     }
 
     override fun initActivity(activity: FragmentActivity?) {
-        activityRef = activity?.let { WeakReference(it) }
+        val activityName = activity?.javaClass?.simpleName ?: "null"
+        Logger.d(TAG, "RouterManager: Initializing Activity - $activityName")
+
+        // Only update if this is a different activity or if current is null
+        val currentActivity = this.activity
+        if (currentActivity == null || currentActivity != activity) {
+            activityRef = activity?.let { WeakReference(it) }
+            Logger.d(TAG, "RouterManager: Activity reference updated to $activityName")
+        } else {
+            Logger.d(TAG, "RouterManager: Same activity instance, keeping existing reference")
+        }
     }
 
     override fun setCurrentFragment(fragment: Fragment) {
         if (isFragmentChanged(fragment)) {
+            Logger.d(
+                TAG,
+                "RouterManager: Setting current fragment - ${fragment.javaClass.simpleName}"
+            )
             currentFragmentRef = WeakReference(fragment)
         }
     }
@@ -207,20 +223,70 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     override fun startActivity(
         targetActivityClass: Class<out Activity>,
         extras: Bundle?,
-        flags: Int?
+        flags: Int?,
+        finishCurrent: Boolean,
     ) {
-        val intent = Intent(activity, targetActivityClass)
-        extras?.let { intent.putExtras(it) }
-        flags?.let { intent.flags = it }
-        activity?.startActivity(intent)
+        val currentActivity = getValidActivity()
+        if (currentActivity == null) {
+            Logger.e(
+                TAG,
+                "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context"
+            )
+            return
+        }
+
+        try {
+            Logger.d(
+                TAG,
+                "Starting activity ${targetActivityClass.simpleName} from ${currentActivity.javaClass.simpleName}"
+            )
+
+            val intent = Intent(currentActivity, targetActivityClass).apply {
+                extras?.let { putExtras(it) }
+                flags?.let { this.flags = it }
+            }
+
+            currentActivity.startActivity(intent)
+
+            if (finishCurrent) {
+                Logger.d(TAG, "Finishing current activity: ${currentActivity.javaClass.simpleName}")
+                currentActivity.finish()
+            }
+
+            Logger.d(TAG, "Activity ${targetActivityClass.simpleName} started successfully")
+
+        } catch (e: Exception) {
+            Logger.e(
+                TAG,
+                "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}"
+            )
+        }
     }
 
     override fun startActivity(intent: Intent, finishCurrent: Boolean) {
-        activity?.run {
-            startActivity(intent)
-            if (finishCurrent) finish()
-        } ?: kotlin.run {
-            Logger.e(errorString = "Activity has not been initialized")
+        val currentActivity = getValidActivity()
+        if (currentActivity == null) {
+            Logger.e(TAG, "Cannot start activity: No valid activity context")
+            return
+        }
+
+        try {
+            Logger.d(
+                TAG,
+                "Starting activity with intent from ${currentActivity.javaClass.simpleName}"
+            )
+
+            currentActivity.startActivity(intent)
+
+            if (finishCurrent) {
+                Logger.d(TAG, "Finishing current activity: ${currentActivity.javaClass.simpleName}")
+                currentActivity.finish()
+            }
+
+            Logger.d(TAG, "Activity started successfully with intent")
+
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to start activity with intent: ${e.message}")
         }
     }
 
@@ -229,9 +295,120 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         requestCode: Int,
         extras: Bundle?
     ) {
-        val intent = Intent(activity, targetActivityClass)
-        extras?.let { intent.putExtras(it) }
-        activity?.startActivityForResult(intent, requestCode)
+        val currentActivity = getValidActivity()
+        if (currentActivity == null) {
+            Logger.e(TAG, "Cannot start activity for result: No valid activity context")
+            return
+        }
+
+        try {
+            val intent = Intent(currentActivity, targetActivityClass).apply {
+                extras?.let { putExtras(it) }
+            }
+
+            @Suppress("DEPRECATION")
+            currentActivity.startActivityForResult(intent, requestCode)
+
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to start activity for result: ${e.message}")
+        }
+    }
+
+    override fun startActivityWithAnimation(
+        targetActivityClass: Class<out Activity>,
+        extras: Bundle?,
+        flags: Int?,
+        finishCurrent: Boolean,
+        animationType: AnimationType
+    ) {
+        val currentActivity = getValidActivity()
+        if (currentActivity == null) {
+            Logger.e(
+                TAG,
+                "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context"
+            )
+            return
+        }
+
+        try {
+            Logger.d(
+                TAG,
+                "Starting activity ${targetActivityClass.simpleName} with animation $animationType"
+            )
+
+            val intent = Intent(currentActivity, targetActivityClass).apply {
+                extras?.let { putExtras(it) }
+                flags?.let { this.flags = it }
+            }
+
+            currentActivity.startActivity(intent)
+            applyTransition(currentActivity, animationType)
+        } catch (e: Exception) {
+            Logger.e(
+                TAG,
+                "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}"
+            )
+        }
+    }
+
+    private fun applyTransition(
+        activity: FragmentActivity,
+        animationType: AnimationType,
+    ) {
+        when (animationType) {
+            AnimationType.SLIDE_LEFT_TO_RIGHT -> {
+                activity.overridePendingTransition(
+                    R.anim.slide_in_right,
+                    R.anim.slide_out_left,
+                )
+            }
+
+            AnimationType.SLIDE_RIGHT_TO_LEFT -> {
+                activity.overridePendingTransition(
+                    R.anim.slide_in_left,
+                    R.anim.slide_out_right,
+                )
+            }
+
+            AnimationType.SLIDE_UP_FROM_BOTTOM -> {
+                activity.overridePendingTransition(
+                    R.anim.slide_up_from_bottom,
+                    R.anim.fade_out,
+                )
+            }
+
+            AnimationType.SLIDE_DOWN_TO_BOTTOM -> {
+                activity.overridePendingTransition(
+                    R.anim.fade_in,
+                    R.anim.slide_down_to_bottom,
+                )
+            }
+
+            AnimationType.FADE -> {
+                activity.overridePendingTransition(
+                    R.anim.fade_in,
+                    R.anim.fade_out,
+                )
+            }
+
+            AnimationType.ZOOM_IN -> {
+                activity.overridePendingTransition(
+                    R.anim.zoom_in,
+                    R.anim.zoom_out,
+                )
+            }
+
+            AnimationType.ZOOM_OUT -> {
+                activity.overridePendingTransition(
+                    R.anim.zoom_out,
+                    R.anim.zoom_in,
+                )
+            }
+
+            AnimationType.NONE -> {
+                // No animation
+            }
+        }
     }
 
     override fun navigate(
@@ -516,9 +693,29 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     }
 
     override fun clearVariable() {
-        activityRef?.clear()
-        currentFragmentRef?.clear()
-        navControllerRef?.clear()
+        val currentActivity = activity
+        val activityName = currentActivity?.javaClass?.simpleName ?: "null"
+
+        Logger.d(TAG, "RouterManager: Clear request from activity: $activityName")
+
+        // Only clear if the activity is actually finishing/destroyed
+        // This prevents clearing when switching between activities
+        if (currentActivity == null || currentActivity.isFinishing || currentActivity.isDestroyed) {
+            Logger.d(TAG, "RouterManager: Clearing variables - activity finishing/destroyed")
+
+            activityRef?.clear()
+            currentFragmentRef?.clear()
+            navControllerRef?.clear()
+
+            activityRef = null
+            currentFragmentRef = null
+            navControllerRef = null
+
+            // Clear pending continuations
+            pendingContinuations.clear()
+        } else {
+            Logger.d(TAG, "RouterManager: Activity $activityName not finishing, keeping variables")
+        }
     }
 
     override fun setResultAndBack(requestKey: String, result: Bundle) {
@@ -649,15 +846,50 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
 
     private fun getCurrentRootView(): View? {
         return try {
-            currentFragment?.view?.let { return it }
+            currentFragment?.view ?: activity?.findViewById(android.R.id.content)
         } catch (e: Exception) {
-            Logger.e(errorString = "Error getting root view: ${e.message}")
-            try {
-                activity?.findViewById(android.R.id.content)
-            } catch (e2: Exception) {
-                Logger.e(errorString = "Failed to get activity root view: ${e2.message}")
+            Logger.e(TAG, "Error getting root view: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Get valid activity với proper lifecycle checking
+     * This is the key fix for the NullPointerException
+     */
+    private fun getValidActivity(): FragmentActivity? {
+        val currentActivity = activity
+
+        return when {
+            currentActivity == null -> {
+                Logger.w(TAG, "RouterManager: Activity reference is null")
                 null
+            }
+
+            currentActivity.isFinishing -> {
+                Logger.w(
+                    TAG,
+                    "RouterManager: Activity ${currentActivity.javaClass.simpleName} is finishing"
+                )
+                null
+            }
+
+            currentActivity.isDestroyed -> {
+                Logger.w(
+                    TAG,
+                    "RouterManager: Activity ${currentActivity.javaClass.simpleName} is destroyed"
+                )
+                null
+            }
+
+            else -> {
+                Logger.d(
+                    TAG,
+                    "RouterManager: Using valid activity: ${currentActivity.javaClass.simpleName}"
+                )
+                currentActivity
             }
         }
     }
+
 }

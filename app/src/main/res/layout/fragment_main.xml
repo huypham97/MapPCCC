@@ -32,69 +32,89 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <RelativeLayout
-                    android:id="@+id/rl_search_container"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/et_dimen_48"
+                    android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/et_dimen_12"
                     android:layout_marginTop="7dp"
-                    android:background="@drawable/bg_white_corner_27"
-                    android:clickable="true"
-                    android:elevation="@dimen/et_dimen_4"
-                    android:focusable="true">
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
-                    <!-- Left Icon -->
-                    <ImageView
-                        android:id="@+id/iv_search_icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/et_dimen_12"
-                        android:clickable="false"
-                        android:contentDescription="@string/cd_search_icon"
-                        android:focusable="false"
-                        android:focusableInTouchMode="false"
-                        android:scaleType="center"
-                        android:src="@drawable/ic_search" />
+                    <RelativeLayout
+                        android:id="@+id/rl_search_container"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/et_dimen_48"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_white_corner_27"
+                        android:clickable="true"
+                        android:elevation="@dimen/et_dimen_4"
+                        android:focusable="true">
 
-                    <TextView
-                        android:id="@+id/tv_search_input_title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="@dimen/et_dimen_10"
-                        android:layout_marginEnd="@dimen/et_dimen_10"
-                        android:layout_toStartOf="@id/iv_right_icon"
-                        android:layout_toEndOf="@id/iv_search_icon"
-                        android:fontFamily="@font/roboto_regular"
-                        android:text="@string/text_search_hint"
-                        android:textColor="@color/color_707579"
-                        android:textSize="20sp" />
-
-                    <!-- Right Icon -->
-                    <FrameLayout
-                        android:id="@+id/iv_right_icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:layout_marginEnd="@dimen/et_dimen_12"
-                        android:clipToPadding="false"
-                        android:visibility="gone">
-
+                        <!-- Left Icon -->
                         <ImageView
-                            android:id="@+id/iv_close_icon"
+                            android:id="@+id/iv_search_icon"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="?attr/actionBarItemBackground"
-                            android:contentDescription="@string/close_icon"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/et_dimen_12"
+                            android:clickable="false"
+                            android:contentDescription="@string/cd_search_icon"
+                            android:focusable="false"
+                            android:focusableInTouchMode="false"
                             android:scaleType="center"
-                            android:src="@drawable/ic_close" />
+                            android:src="@drawable/ic_search" />
 
-                    </FrameLayout>
+                        <TextView
+                            android:id="@+id/tv_search_input_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:layout_marginStart="@dimen/et_dimen_10"
+                            android:layout_marginEnd="@dimen/et_dimen_10"
+                            android:layout_toStartOf="@id/iv_right_icon"
+                            android:layout_toEndOf="@id/iv_search_icon"
+                            android:fontFamily="@font/roboto_regular"
+                            android:text="@string/text_search_hint"
+                            android:textColor="@color/color_707579"
+                            android:textSize="20sp" />
 
-                </RelativeLayout>
+                        <!-- Right Icon -->
+                        <FrameLayout
+                            android:id="@+id/iv_right_icon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
+                            android:layout_marginEnd="@dimen/et_dimen_12"
+                            android:clipToPadding="false"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_close_icon"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="?attr/actionBarItemBackground"
+                                android:contentDescription="@string/close_icon"
+                                android:scaleType="center"
+                                android:src="@drawable/ic_close" />
+
+                        </FrameLayout>
+
+                    </RelativeLayout>
+
+                    <ImageView
+                        android:id="@+id/btn_setting"
+                        android:layout_width="@dimen/et_dimen_40"
+                        android:layout_height="@dimen/et_dimen_40"
+                        android:layout_marginStart="@dimen/et_dimen_8"
+                        android:background="@drawable/bg_btn_my_location"
+                        android:elevation="@dimen/et_dimen_2"
+                        android:foreground="@drawable/ripple_foreground_circle"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_setting" />
+
+                </LinearLayout>
 
                 <!-- Filter Chips -->
                 <androidx.recyclerview.widget.RecyclerView

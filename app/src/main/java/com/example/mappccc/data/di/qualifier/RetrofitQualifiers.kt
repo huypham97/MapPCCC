@@ -9,3 +9,7 @@ annotation class MainRetrofit
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class GoogleApiRetrofit
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class LoginRetrofit

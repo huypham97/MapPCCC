@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.home.router
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import com.example.mappccc.R
@@ -7,7 +8,9 @@ import com.example.mappccc.ui.base.RouterManager
 import com.example.mappccc.ui.base.showSuccessNotification
 import com.example.mappccc.ui.base.showWarningNotification
 import com.example.mappccc.ui.home.view.MainFragmentDirections
+import com.example.mappccc.ui.login.view.LoginActivity
 import com.example.mappccc.ui.maptype.view.MapTypeBottomSheetFragment
+import com.example.mappccc.ui.setting.view.SettingBottomSheetDialogFragment
 import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.extentions.TAG
 import javax.inject.Inject
@@ -29,6 +32,10 @@ interface MainRouter {
     fun showNoFiresMessage()
 
     fun showSuccessFireExtinguishNotification()
+
+    fun showSettingDialog()
+
+    fun goToLoginScreen()
 }
 
 class MainRouterImpl @Inject constructor(
@@ -37,7 +44,7 @@ class MainRouterImpl @Inject constructor(
     override fun showNetworkConnectionError() {
         Toast.makeText(
             routerManager.activity,
-            CommonUtils.getString(R.string.message_no_internet_connection),
+            CommonUtils.getString(R.string.notify_no_internet_connection),
             Toast.LENGTH_LONG,
         ).show()
     }
@@ -95,5 +102,22 @@ class MainRouterImpl @Inject constructor(
 
     override fun showSuccessFireExtinguishNotification() {
         routerManager.showSuccessNotification(CommonUtils.getString(R.string.notify_fire_extinguish_success))
+    }
+
+    override fun showSettingDialog() {
+        val fragment = SettingBottomSheetDialogFragment()
+        routerManager.showBottomSheetDialogFragment(
+            fragment = fragment,
+            tag = fragment.TAG,
+            args = null,
+        )
+    }
+
+    override fun goToLoginScreen() {
+        routerManager.startActivity(
+            LoginActivity::class.java,
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            finishCurrent = true,
+        )
     }
 }

@@ -110,9 +110,20 @@
                 android:src="@drawable/ic_location_pin_red" />
 
             <TextView
+                android:id="@+id/tv_coordinates_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_18pt_medium"
+                android:textColor="@color/color_a4a4a4"
+                android:textSize="@dimen/et_text_size_14"
+                android:visibility="visible"
+                android:text="@string/text_select_destination" />
+
+            <TextView
                 android:id="@+id/tv_coordinates"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:fontFamily="@font/inter_18pt_medium"
                 android:textColor="@color/black"
                 android:textSize="@dimen/et_text_size_14"

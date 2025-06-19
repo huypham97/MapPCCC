@@ -9,7 +9,7 @@ object StringUtils {
             val distanceInKm = distanceInMeters / NUM_1000
             val decimalFormat = DecimalFormat("#.#")
             "${decimalFormat.format(distanceInKm)} km"
-        } ?: ""
+        } ?: Constant.EMPTY
     }
 
     fun Int?.toFormattedDurationMin(): String {
