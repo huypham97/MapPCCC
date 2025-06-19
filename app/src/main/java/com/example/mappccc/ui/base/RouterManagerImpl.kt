@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -75,7 +73,10 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
 
     override fun setCurrentFragment(fragment: Fragment) {
         if (isFragmentChanged(fragment)) {
-            Logger.d(TAG, "RouterManager: Setting current fragment - ${fragment.javaClass.simpleName}")
+            Logger.d(
+                TAG,
+                "RouterManager: Setting current fragment - ${fragment.javaClass.simpleName}"
+            )
             currentFragmentRef = WeakReference(fragment)
         }
     }
@@ -227,12 +228,18 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     ) {
         val currentActivity = getValidActivity()
         if (currentActivity == null) {
-            Logger.e(TAG, "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context")
+            Logger.e(
+                TAG,
+                "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context"
+            )
             return
         }
 
         try {
-            Logger.d(TAG, "Starting activity ${targetActivityClass.simpleName} from ${currentActivity.javaClass.simpleName}")
+            Logger.d(
+                TAG,
+                "Starting activity ${targetActivityClass.simpleName} from ${currentActivity.javaClass.simpleName}"
+            )
 
             val intent = Intent(currentActivity, targetActivityClass).apply {
                 extras?.let { putExtras(it) }
@@ -249,7 +256,10 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
             Logger.d(TAG, "Activity ${targetActivityClass.simpleName} started successfully")
 
         } catch (e: Exception) {
-            Logger.e(TAG, "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}")
+            Logger.e(
+                TAG,
+                "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}"
+            )
         }
     }
 
@@ -261,7 +271,10 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         }
 
         try {
-            Logger.d(TAG, "Starting activity with intent from ${currentActivity.javaClass.simpleName}")
+            Logger.d(
+                TAG,
+                "Starting activity with intent from ${currentActivity.javaClass.simpleName}"
+            )
 
             currentActivity.startActivity(intent)
 
@@ -310,12 +323,18 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
     ) {
         val currentActivity = getValidActivity()
         if (currentActivity == null) {
-            Logger.e(TAG, "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context")
+            Logger.e(
+                TAG,
+                "Cannot start activity ${targetActivityClass.simpleName}: No valid activity context"
+            )
             return
         }
 
         try {
-            Logger.d(TAG, "Starting activity ${targetActivityClass.simpleName} with animation $animationType")
+            Logger.d(
+                TAG,
+                "Starting activity ${targetActivityClass.simpleName} with animation $animationType"
+            )
 
             val intent = Intent(currentActivity, targetActivityClass).apply {
                 extras?.let { putExtras(it) }
@@ -325,7 +344,10 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
             currentActivity.startActivity(intent)
             applyTransition(currentActivity, animationType)
         } catch (e: Exception) {
-            Logger.e(TAG, "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}")
+            Logger.e(
+                TAG,
+                "Failed to start activity ${targetActivityClass.simpleName}: ${e.message}"
+            )
         }
     }
 
@@ -843,16 +865,28 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
                 Logger.w(TAG, "RouterManager: Activity reference is null")
                 null
             }
+
             currentActivity.isFinishing -> {
-                Logger.w(TAG, "RouterManager: Activity ${currentActivity.javaClass.simpleName} is finishing")
+                Logger.w(
+                    TAG,
+                    "RouterManager: Activity ${currentActivity.javaClass.simpleName} is finishing"
+                )
                 null
             }
+
             currentActivity.isDestroyed -> {
-                Logger.w(TAG, "RouterManager: Activity ${currentActivity.javaClass.simpleName} is destroyed")
+                Logger.w(
+                    TAG,
+                    "RouterManager: Activity ${currentActivity.javaClass.simpleName} is destroyed"
+                )
                 null
             }
+
             else -> {
-                Logger.d(TAG, "RouterManager: Using valid activity: ${currentActivity.javaClass.simpleName}")
+                Logger.d(
+                    TAG,
+                    "RouterManager: Using valid activity: ${currentActivity.javaClass.simpleName}"
+                )
                 currentActivity
             }
         }

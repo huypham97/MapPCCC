@@ -170,7 +170,7 @@ class SearchCustomEditText @JvmOverloads constructor(
             NOT_FILL_MARGIN_START.dpToPx() // dp
         }
 
-        binding.tilSearchInput.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+        binding.tilSearchInput.updateLayoutParams<MarginLayoutParams> {
             marginStart = newMarginStart
         }
     }

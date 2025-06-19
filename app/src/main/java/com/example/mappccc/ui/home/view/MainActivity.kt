@@ -2,10 +2,8 @@ package com.example.mappccc.ui.home.view
 
 import android.animation.ObjectAnimator
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.view.View
 import android.view.ViewTreeObserver
-import android.view.animation.AnticipateInterpolator
 import androidx.activity.viewModels
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen
@@ -102,13 +100,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), LoadingManager {
 
     override fun showLoading() {
         runOnUiThread {
-            binding.loadingContainer.visibility = android.view.View.VISIBLE
+            binding.loadingContainer.visibility = View.VISIBLE
         }
     }
 
     override fun hideLoading() {
         runOnUiThread {
-            binding.loadingContainer.visibility = android.view.View.GONE
+            binding.loadingContainer.visibility = View.GONE
         }
     }
 }
