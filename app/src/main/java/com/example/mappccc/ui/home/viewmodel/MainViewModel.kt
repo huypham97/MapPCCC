@@ -279,6 +279,8 @@ class MainViewModel @Inject constructor(
     fun handleClickMarkFirePlace(hasFirePointMarker: Boolean) {
         if (hasFirePointMarker) {
             mainRouter.showWarningNotification()
+        } else if (!_uiState.value.locationButtonState.isEnabled) {
+            mainRouter.showErrorNotFindMyLocation()
         } else {
             mainRouter.showMarkFirePlaceDialog(
                 onPositiveClick = {
@@ -325,7 +327,7 @@ class MainViewModel @Inject constructor(
         if (utilityLocate != null && firePointLocate != null) {
             calculateRouteAndNavigate(origin = utilityLocate, destination = firePointLocate)
         } else {
-            mainRouter.showNoFiresMessage()
+            mainRouter.showNoFiresMessageAlertDialog()
         }
     }
 

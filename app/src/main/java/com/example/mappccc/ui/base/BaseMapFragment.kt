@@ -188,7 +188,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
             permissionManager.showPermanentlyDeniedDialog(
                 requireActivity(),
                 permanentlyDenied,
-                messagePrefix = "Location permission is required to show your position on the map and provide location-based features."
+                message = getString(R.string.message_permission_grant),
             )
         } else {
             displayMessage("Location permission needed to show the map centered on you.")
@@ -207,7 +207,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
                     PermissionManager.ACCESS_FINE_LOCATION,
                     PermissionManager.ACCESS_COARSE_LOCATION,
                 ),
-                messagePrefix = "Location permission is required to show your current location on the map."
+                message = getString(R.string.message_permission_grant),
             )
         }
     }
@@ -333,21 +333,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
             PermissionManager.ACCESS_FINE_LOCATION,
             PermissionManager.ACCESS_COARSE_LOCATION
         )
-        val shouldShowRationale = permissions.any {
-            shouldShowRequestPermissionRationale(it) && !permissionManager.hasPermissions(it)
-        }
-
-        if (shouldShowRationale) {
-            permissionManager.showRationaleDialog(
-                requireActivity(),
-                title = getString(R.string.permission_location_dialog_title),
-                message = getString(R.string.permission_location_dialog_message),
-                onProceed = { requestLocationPermissionsLauncher.launch(permissions) },
-                onCancel = { handleLocationPermissionDenied() }
-            )
-        } else {
-            requestLocationPermissionsLauncher.launch(permissions)
-        }
+        requestLocationPermissionsLauncher.launch(permissions)
     }
 
     /**
@@ -534,9 +520,16 @@ abstract class BaseMapFragment<B : ViewDataBinding>
                 // Get current location and move camera
                 viewModel.getCurrentLocation()
 
-                Log.d(TAG, "Location features successfully initialized after permission grant via Settings")
+                Log.d(
+                    TAG,
+                    "Location features successfully initialized after permission grant via Settings",
+                )
             } catch (e: Exception) {
-                Log.e(TAG, "Error initializing location features after Settings permission grant: ${e.message}", e)
+                Log.e(
+                    TAG,
+                    "Error initializing location features after Settings permission grant: ${e.message}",
+                    e,
+                )
             }
         }
     }
@@ -680,19 +673,27 @@ abstract class BaseMapFragment<B : ViewDataBinding>
      */
     @SuppressLint("MissingPermission")
     protected open fun stopNavigationMode() {
-        navigationManager.getNavigator()?.let { navigator ->
-            navigator.stopGuidance()
-            navigator.clearDestinations()
-            navigator.simulator?.unsetUserLocation()
-        }
+        if (navigationManager.isNavigatorReady && locationPermissionGranted) {
+            navigationManager.getNavigator()?.let { navigator ->
+                navigator.stopGuidance()
+                navigator.clearDestinations()
+                navigator.simulator?.unsetUserLocation()
+            }
 
-        // Clear any route polylines from the regular map
-        clearRoute()
+            // Clear any route polylines from the regular map
+            clearRoute()
 
-        googleMap?.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_NORTH_UP)
-        navigationManager.apply {
-            setAudioGuidance(false)
-            stopNavigationAndReturnToMapMode()
+            try {
+                googleMap?.followMyLocation(GoogleMap.CameraPerspective.TOP_DOWN_NORTH_UP)
+            } catch (e: Exception) {
+                Logger.e(TAG, "Error following my location: ${e.message}")
+            }
+            navigationManager.apply {
+                setAudioGuidance(false)
+                stopNavigationAndReturnToMapMode()
+            }
+        } else {
+            clearRoute()
         }
 
         // Reset navigation fragment UI to disabled state
@@ -706,6 +707,9 @@ abstract class BaseMapFragment<B : ViewDataBinding>
 
     @SuppressLint("MissingPermission")
     protected open fun startNavigationMode() {
+        if (!locationPermissionGranted || !navigationManager.isNavigatorReady) {
+            return
+        }
         googleMap?.followMyLocation(GoogleMap.CameraPerspective.TILTED)
         navigationManager.setAudioGuidance(true)
         navigationFragment.apply {

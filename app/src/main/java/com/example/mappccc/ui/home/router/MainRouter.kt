@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.RouterManager
+import com.example.mappccc.ui.base.showErrorNotification
 import com.example.mappccc.ui.base.showSuccessNotification
 import com.example.mappccc.ui.base.showWarningNotification
 import com.example.mappccc.ui.home.view.MainFragmentDirections
@@ -29,9 +30,11 @@ interface MainRouter {
 
     fun showWarningNotification()
 
-    fun showNoFiresMessage()
+    fun showNoFiresMessageAlertDialog()
 
     fun showSuccessFireExtinguishNotification()
+
+    fun showErrorNotFindMyLocation()
 
     fun showSettingDialog()
 
@@ -89,7 +92,7 @@ class MainRouterImpl @Inject constructor(
         routerManager.showWarningNotification(CommonUtils.getString(R.string.notify_remove_old_fire_point))
     }
 
-    override fun showNoFiresMessage() {
+    override fun showNoFiresMessageAlertDialog() {
         routerManager.activity?.let { context ->
             routerManager.showAlertDialog(
                 context = context,
@@ -102,6 +105,10 @@ class MainRouterImpl @Inject constructor(
 
     override fun showSuccessFireExtinguishNotification() {
         routerManager.showSuccessNotification(CommonUtils.getString(R.string.notify_fire_extinguish_success))
+    }
+
+    override fun showErrorNotFindMyLocation() {
+        routerManager.showErrorNotification(CommonUtils.getString(R.string.notify_error_cannot_find_my_location))
     }
 
     override fun showSettingDialog() {

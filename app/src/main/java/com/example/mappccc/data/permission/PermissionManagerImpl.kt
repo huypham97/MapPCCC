@@ -100,14 +100,11 @@ class PermissionManagerImpl @Inject constructor(
         activity: Activity,
         deniedPermissions: List<String>,
         title: String,
-        messagePrefix: String,
+        message: String,
         positiveButtonText: String,
         negativeButtonText: String
     ) {
         if (deniedPermissions.isEmpty()) return
-
-        val permissionsString = deniedPermissions.joinToString(", ") { it.substringAfterLast('.') }
-        val message = "$messagePrefix\n- $permissionsString"
 
         AlertDialog.Builder(activity)
             .setTitle(title)
