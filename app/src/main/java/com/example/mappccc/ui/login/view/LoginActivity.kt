@@ -9,6 +9,7 @@ import com.example.mappccc.databinding.ActivityLoginBinding
 import com.example.mappccc.ui.base.BaseActivity
 import com.example.mappccc.ui.common.LoadingManager
 import com.example.mappccc.ui.login.viewmodel.LoginViewModel
+import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.extentions.observe
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,7 +31,7 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(), LoadingManager {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                viewModel.onUsernameChanged(s?.toString() ?: "")
+                viewModel.onUsernameChanged(s?.toString() ?: Constant.EMPTY)
             }
         })
 
@@ -38,7 +39,7 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>(), LoadingManager {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
-                viewModel.onPasswordChanged(s?.toString() ?: "")
+                viewModel.onPasswordChanged(s?.toString() ?: Constant.EMPTY)
             }
         })
     }

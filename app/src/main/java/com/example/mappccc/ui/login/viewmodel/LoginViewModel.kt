@@ -7,6 +7,7 @@ import com.example.mappccc.data.network.common.NoConnectivityException
 import com.example.mappccc.domain.usecase.LoginUseCase
 import com.example.mappccc.ui.base.BaseViewModel
 import com.example.mappccc.ui.login.router.LoginRouter
+import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,8 +15,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LoginViewState(
-    val username: String = "",
-    val password: String = "",
+    val username: String = Constant.EMPTY,
+    val password: String = Constant.EMPTY,
     val isLoginButtonValid: Boolean = false,
     val isLoading: Boolean = false,
 )

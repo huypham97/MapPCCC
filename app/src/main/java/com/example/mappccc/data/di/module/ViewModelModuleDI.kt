@@ -18,8 +18,12 @@ import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCase
 import com.example.mappccc.domain.usecase.GetSearchLocationSuggestionsUseCaseImpl
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCase
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCaseImpl
+import com.example.mappccc.domain.usecase.IsLoggedInUseCase
+import com.example.mappccc.domain.usecase.IsLoggedInUseCaseImpl
 import com.example.mappccc.domain.usecase.LoginUseCase
 import com.example.mappccc.domain.usecase.LoginUseCaseImpl
+import com.example.mappccc.domain.usecase.RemoveAccessTokenUseCase
+import com.example.mappccc.domain.usecase.RemoveAccessTokenUseCaseImpl
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCaseImpl
 import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
@@ -113,4 +117,14 @@ abstract class ViewModelModuleDI {
     abstract fun bindLoginUseCase(
         loginUseCaseImpl: LoginUseCaseImpl
     ): LoginUseCase
+
+    @Binds
+    abstract fun bindIsLoggedInUseCase(
+        isLoggedInUseCaseImpl: IsLoggedInUseCaseImpl
+    ): IsLoggedInUseCase
+
+    @Binds
+    abstract fun bindRemoveAccessTokenUseCase(
+        removeAccessTokenUseCaseImpl: RemoveAccessTokenUseCaseImpl
+    ): RemoveAccessTokenUseCase
 }

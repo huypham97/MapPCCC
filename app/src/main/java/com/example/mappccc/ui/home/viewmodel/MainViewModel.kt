@@ -12,6 +12,7 @@ import com.example.mappccc.domain.usecase.GetAllLayerMapUseCase
 import com.example.mappccc.domain.usecase.GetCurrentLocationUseCase
 import com.example.mappccc.domain.usecase.GetDirectionsUseCase
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCase
+import com.example.mappccc.domain.usecase.IsLoggedInUseCase
 import com.example.mappccc.domain.usecase.RequestGeoJsonUseCase
 import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
 import com.example.mappccc.domain.usecase.StartNavigationUseCase
@@ -47,6 +48,7 @@ data class MainViewState(
     val currentRoute: DirectionsResult = DirectionsResult(),
     val isNavigationActive: Boolean = false,
     val isSimulationActive: Boolean = false,
+    val isLoggedIn: Boolean = false,
 )
 
 sealed class MainEvent {
@@ -80,6 +82,7 @@ class MainViewModel @Inject constructor(
     private val getAllLayerMapUseCase: GetAllLayerMapUseCase,
     private val requestGeoJsonUseCase: RequestGeoJsonUseCase,
     private val getDirectionsUseCase: GetDirectionsUseCase,
+    private val isLoggedInUseCase: IsLoggedInUseCase,
     getCurrentLocationUseCase: GetCurrentLocationUseCase,
     startLocationUpdatesUseCase: StartLocationUpdatesUseCase,
     stopLocationUpdatesUseCase: StopLocationUpdatesUseCase,
@@ -392,5 +395,23 @@ class MainViewModel @Inject constructor(
 
             emitEvent(MainEvent.ShowDetailFilterDialogEvent(mapPoint))
         }
+    }
+
+    fun checkLoggedInSession() {
+        viewModelScope.launch {
+            isLoggedInUseCase.invoke(Unit).onSuccess {
+                if (!it) {
+                    mainRouter.goToLoginScreen()
+                    return@launch
+                }
+                _uiState.update { currentState ->
+                    currentState.copy(isLoggedIn = it)
+                }
+            }
+        }
+    }
+
+    fun handleSettingClicked() {
+        mainRouter.showSettingDialog()
     }
 }

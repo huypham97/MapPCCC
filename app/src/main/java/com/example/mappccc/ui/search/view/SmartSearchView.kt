@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.example.mappccc.databinding.ViewSmartSearchBinding
 import com.example.mappccc.ui.base.BaseActivity
+import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.extentions.getQueryTextChangeStateFlow
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import kotlinx.coroutines.flow.debounce
@@ -160,11 +161,11 @@ class SmartSearchView @JvmOverloads constructor(
     }
 
     fun getCurrentQuery(): String {
-        return binding.etSearchInput.text?.toString()?.trim() ?: ""
+        return binding.etSearchInput.text?.toString()?.trim() ?: Constant.EMPTY
     }
 
     fun clearSearch() {
-        binding.etSearchInput.setText("")
+        binding.etSearchInput.setText(Constant.EMPTY)
 
         if (keepFocusOnClear && binding.etSearchInput.isFocused) {
             binding.etSearchInput.requestFocus()

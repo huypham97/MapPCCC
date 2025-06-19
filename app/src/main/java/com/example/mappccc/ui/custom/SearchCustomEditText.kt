@@ -16,6 +16,7 @@ import androidx.core.view.updateLayoutParams
 import com.example.mappccc.R
 import com.example.mappccc.databinding.ViewCustomSearchEditTextBinding
 import com.example.mappccc.ui.base.BaseActivity
+import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.extentions.dpToPx
 import com.example.mappccc.utils.system.KeyboardUtility
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
@@ -25,7 +26,7 @@ class SearchCustomEditText @JvmOverloads constructor(
 ) : FrameLayout(ctx, attrs) {
 
     private lateinit var binding: ViewCustomSearchEditTextBinding
-    private var hint: String = ""
+    private var hint: String = Constant.EMPTY
     private var inputType: Int = 0
         set(value) {
             field = value
@@ -73,7 +74,7 @@ class SearchCustomEditText @JvmOverloads constructor(
         val a = context.obtainStyledAttributes(attrs, R.styleable.SearchCustomEditText)
         maxLines = a.getInt(R.styleable.SearchCustomEditText_edt_max_lines, Int.MAX_VALUE)
         minLines = a.getInt(R.styleable.SearchCustomEditText_edt_min_lines, 1)
-        hint = a.getString(R.styleable.SearchCustomEditText_edt_hint) ?: ""
+        hint = a.getString(R.styleable.SearchCustomEditText_edt_hint) ?: Constant.EMPTY
         inputType =
             a.getInt(R.styleable.SearchCustomEditText_edt_input_type, InputType.TYPE_CLASS_TEXT)
         imeOptions = a.getInt(R.styleable.SearchCustomEditText_edt_ime_options, -1)
@@ -154,7 +155,7 @@ class SearchCustomEditText @JvmOverloads constructor(
         }
 
         binding.ivCloseIcon.setOnSafeClickListener {
-            binding.etSearchInput.setText("")
+            binding.etSearchInput.setText(Constant.EMPTY)
         }
 
         binding.ivBackIcon.setOnSafeClickListener {

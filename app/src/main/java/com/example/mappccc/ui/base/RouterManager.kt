@@ -93,6 +93,14 @@ interface RouterManager {
         extras: Bundle? = null,
     )
 
+    fun startActivityWithAnimation(
+        targetActivityClass: Class<out Activity>,
+        extras: Bundle? = null,
+        flags: Int? = null,
+        finishCurrent: Boolean = false,
+        animationType: AnimationType = AnimationType.SLIDE_LEFT_TO_RIGHT
+    )
+
     fun navigate(
         @IdRes destinationId: Int,
         args: Bundle?,
@@ -202,4 +210,15 @@ fun RouterManager.showWarningNotification(message: String) {
         textColor = R.color.white,
         iconResId = R.drawable.ic_warning,
     )
+}
+
+enum class AnimationType {
+    SLIDE_LEFT_TO_RIGHT,
+    SLIDE_RIGHT_TO_LEFT,
+    SLIDE_UP_FROM_BOTTOM,
+    SLIDE_DOWN_TO_BOTTOM,
+    FADE,
+    ZOOM_IN,
+    ZOOM_OUT,
+    NONE
 }

@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import com.example.mappccc.utils.Constant
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,7 +55,7 @@ fun View.setOnSafeClickListener(
  *         whenever it changes.
  */
 fun TextInputEditText.getQueryTextChangeStateFlow(): StateFlow<String> {
-    val query = MutableStateFlow("")
+    val query = MutableStateFlow(Constant.EMPTY)
 
     addTextChangedListener(object : TextWatcher {
         override fun beforeTextChanged(p0: CharSequence?, p1: Int, p2: Int, p3: Int) {

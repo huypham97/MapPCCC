@@ -3,6 +3,7 @@ agp = "8.10.1"
 androidDriver = "1.5.4"
 concurrentFutures = "1.2.0"
 converterGson = "2.9.0"
+coreSplashscreen = "1.0.1"
 dagger = "2.56.2"
 desugar_jdk_libs_nio = "2.1.5"
 flexbox = "3.0.0"
@@ -50,6 +51,7 @@ android-driver = { module = "com.squareup.sqldelight:android-driver", version.re
 androidx-concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrentFutures" }
 androidx-concurrent-futures-ktx = { module = "androidx.concurrent:concurrent-futures-ktx", version.ref = "concurrentFutures" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
 androidx-lifecycle-extensions = { module = "androidx.lifecycle:lifecycle-extensions", version.ref = "lifecycleExtensions" }
 androidx-lifecycle-livedata-ktx = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "lifecycleLivedataKtx" }

@@ -3,6 +3,7 @@ package com.example.mappccc.data.local.prefs
 import android.content.SharedPreferences
 import androidx.annotation.WorkerThread
 import androidx.core.content.edit
+import com.example.mappccc.utils.Constant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.properties.ReadWriteProperty
@@ -16,7 +17,7 @@ class DataPreferences @Inject constructor(private val sharedPreferences: SharedP
         const val ACCESS_TOKEN = "ACCESS_TOKEN"
     }
 
-    var sessionId by StringPreference(lazy { sharedPreferences }, SESSION_ID, "")
+    var sessionId by StringPreference(lazy { sharedPreferences }, SESSION_ID, Constant.EMPTY)
 
     var accessToken by StringPreference(lazy { sharedPreferences }, ACCESS_TOKEN, null)
 

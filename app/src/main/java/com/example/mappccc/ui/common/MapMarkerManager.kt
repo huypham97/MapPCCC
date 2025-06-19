@@ -6,6 +6,7 @@ import com.example.mappccc.R
 import com.example.mappccc.domain.entities.MapPointDomainEntity
 import com.example.mappccc.ui.home.model.MarkerInfo
 import com.example.mappccc.ui.home.model.MarkerType
+import com.example.mappccc.utils.Constant
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.bitmapDescriptorFromVector
 import com.example.mappccc.utils.extentions.TAG
@@ -51,7 +52,7 @@ class MapMarkerManager(
      */
     private fun generateMarkerKey(
         type: MarkerType,
-        identifier: String = "",
+        identifier: String = Constant.EMPTY,
         pointId: Int? = null,
     ): String {
         return when (type) {
@@ -253,7 +254,7 @@ class MapMarkerManager(
 
             val markerOptions = MarkerOptions()
                 .position(latLng)
-                .title(point.name ?: "")
+                .title(point.name ?: Constant.EMPTY)
                 .snippet("Type: ${point.type}")
                 .icon(originalIcon)
 
@@ -412,7 +413,7 @@ class MapMarkerManager(
             }
         }
 
-        val markerKey = generateMarkerKey(type, layerId ?: "", mapPoint?.id)
+        val markerKey = generateMarkerKey(type, layerId ?: Constant.EMPTY, mapPoint?.id)
 
         val markerOptions = MarkerOptions()
             .position(position)

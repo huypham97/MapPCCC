@@ -122,7 +122,9 @@ abstract class BaseActivity<B : ViewDataBinding> : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        routerManager.clearVariable()
+        if (isFinishing) {
+            routerManager.clearVariable()
+        }
         clearExcludedViews()
         super.onDestroy()
     }

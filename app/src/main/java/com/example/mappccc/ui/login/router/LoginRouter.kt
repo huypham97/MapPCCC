@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.login.router
 
+import android.content.Intent
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.RouterManager
 import com.example.mappccc.ui.base.showErrorNotification
@@ -22,7 +23,11 @@ class LoginRouterImpl @Inject constructor(
 ) : LoginRouter {
 
     override fun goToMainScreen() {
-        routerManager.startActivity(MainActivity::class.java, finishCurrent = true)
+        routerManager.startActivity(
+            MainActivity::class.java,
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            finishCurrent = true,
+        )
     }
 
     override fun showNetworkConnectionError() {

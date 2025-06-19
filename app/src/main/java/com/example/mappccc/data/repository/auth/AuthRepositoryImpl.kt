@@ -20,4 +20,10 @@ class AuthRepositoryImpl @Inject constructor(
     override fun saveAccessToken(token: String?) {
         dataPreferences.accessToken = token
     }
+
+    override var accessToken: String?
+        get() = dataPreferences.accessToken
+        set(value) {
+            dataPreferences.accessToken = value
+        }
 }

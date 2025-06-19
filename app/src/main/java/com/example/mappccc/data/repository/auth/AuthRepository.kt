@@ -8,4 +8,6 @@ interface AuthRepository {
     suspend fun login(loginRequest: LoginRequest): LoginResponseDomainEntity
 
     fun saveAccessToken(token: String?)
+
+    var accessToken: String?
 }
