@@ -20,6 +20,7 @@ import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
 import com.example.mappccc.ui.base.BaseMapViewModel
 import com.example.mappccc.ui.base.MapEvent
 import com.example.mappccc.ui.home.model.DirectionsResult
+import com.example.mappccc.ui.home.model.LocationButtonState
 import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
@@ -49,6 +50,7 @@ data class MainViewState(
     val isNavigationActive: Boolean = false,
     val isSimulationActive: Boolean = false,
     val isLoggedIn: Boolean = false,
+    val locationButtonState: LocationButtonState = LocationButtonState.fromPermissionStatus(false),
 )
 
 sealed class MainEvent {

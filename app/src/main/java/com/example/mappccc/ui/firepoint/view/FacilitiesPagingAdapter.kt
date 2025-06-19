@@ -7,7 +7,7 @@ import com.example.mappccc.databinding.ItemFacilityBinding
 import com.example.mappccc.domain.entities.DestinationNearbyDomainEntity
 import com.example.mappccc.ui.base.BasePagingAdapter
 import com.example.mappccc.ui.base.BaseViewHolder
-import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
+import com.example.mappccc.utils.StringUtils.toFormattedDistance
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
 
 class FacilitiesPagingAdapter :
@@ -45,7 +45,7 @@ class FacilitiesPagingAdapter :
             binding.tvNote.text = item?.property?.note.apply {
                 binding.tvNote.isVisible = !this.isNullOrEmpty()
             }
-            binding.tvDistance.text = item?.distanceM.toFormattedDistanceKm()
+            binding.tvDistance.text = item?.distanceM.toFormattedDistance()
         }
     }
 

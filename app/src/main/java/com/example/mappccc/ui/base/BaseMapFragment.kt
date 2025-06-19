@@ -109,6 +109,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     private fun checkPermissionsAndStartNavigationFlow() {
         locationPermissionGranted = permissionManager.hasLocationPermissions()
 
+        onLocationPermissionChanged(locationPermissionGranted)
+
         if (locationPermissionGranted) {
             Log.d(TAG, "Location permission already granted")
             initializeNavigationSdk()
@@ -117,6 +119,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
             requestLocationPermissions()
         }
     }
+
+    protected abstract fun onLocationPermissionChanged(hasPermission: Boolean)
 
     private fun initializeNavigationSdk() {
         if (!locationPermissionGranted) {
@@ -163,6 +167,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
                     // Show map without location features
                     setupMapFragment()
                 }
+                onLocationPermissionChanged(locationPermissionGranted)
             }
         )
     }

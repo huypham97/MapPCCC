@@ -10,8 +10,8 @@ import com.example.mappccc.databinding.BottomSheetDialogDirectionBinding
 import com.example.mappccc.ui.base.BaseFragment
 import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
-import com.example.mappccc.utils.StringUtils.toFormattedDistanceKm
-import com.example.mappccc.utils.StringUtils.toFormattedDurationMin
+import com.example.mappccc.utils.StringUtils.toFormattedDistance
+import com.example.mappccc.utils.StringUtils.toFormattedDuration
 import com.example.mappccc.utils.extentions.observe
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import dagger.hilt.android.AndroidEntryPoint
@@ -96,8 +96,8 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
             lifecycleOwner = viewLifecycleOwner,
             mapper = { it.currentRoute.duration },
         ) { duration ->
-            binding.tvDuration.text = duration.toFormattedDurationMin()
-            binding.tvDurationFirePlace.text = duration.toFormattedDurationMin()
+            binding.tvDuration.text = duration.toFormattedDuration()
+            binding.tvDurationFirePlace.text = duration.toFormattedDuration()
         }
 
         mainViewModel.uiState.observe(
@@ -111,9 +111,9 @@ class DirectionBottomSheetFragment : BaseFragment<BottomSheetDialogDirectionBind
 
             binding.tvDistance.text = getString(
                 R.string.text_distance_brackets,
-                distance.toFormattedDistanceKm(),
+                distance.toFormattedDistance(),
             )
-            binding.tvDistanceFirePlace.text = distance.toFormattedDistanceKm()
+            binding.tvDistanceFirePlace.text = distance.toFormattedDistance()
         }
     }
 

@@ -34,10 +34,12 @@ import com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetFrag
 import com.example.mappccc.ui.direction.DirectionBottomSheetFragment
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
+import com.example.mappccc.ui.home.model.LocationButtonState
 import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.ui.maptype.viewmodel.MapTypeBottomSheetViewModel
+import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.observe
@@ -94,6 +96,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mapMarkerManager = MapMarkerManager(requireContext())
+    }
+
+    override fun onLocationPermissionChanged(hasPermission: Boolean) {
+        viewModel.updateUiState {
+            copy(
+                locationButtonState = LocationButtonState.fromPermissionStatus(
+                    hasPermission,
+                ),
+            )
+        }
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
@@ -254,6 +266,17 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             mapper = { it.isNavigationActive }
         ) { isNavigationActive ->
             onChangeNavigationModeState(isNavigationActive)
+        }
+
+        viewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            state = Lifecycle.State.CREATED,
+            mapper = { it.locationButtonState }
+        ) { state ->
+            binding.btnMyLocation.apply {
+                setImageResource(state.iconRes)
+                setColorFilter(CommonUtils.getColor(state.tintColorRes))
+            }
         }
 
         mapTypeBottomSheetViewModel.uiState.observe(
