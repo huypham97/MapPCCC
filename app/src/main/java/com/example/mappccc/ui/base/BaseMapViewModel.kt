@@ -60,6 +60,7 @@ abstract class BaseMapViewModel<S, E>(
      * Updates [_currentLocation] and sends [MapEvent.LocationUpdated] or [MapEvent.Error].
      */
     fun getCurrentLocation() {
+        Logger.d(TAG, "Test")
         viewModelScope.launch {
             getCurrentLocationUseCase.invoke(Unit)
                 .onSuccess { location ->

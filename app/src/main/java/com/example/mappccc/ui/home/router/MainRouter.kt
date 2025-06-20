@@ -3,6 +3,7 @@ package com.example.mappccc.ui.home.router
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.navigation.navOptions
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.RouterManager
 import com.example.mappccc.ui.base.showErrorNotification
@@ -14,6 +15,7 @@ import com.example.mappccc.ui.maptype.view.MapTypeBottomSheetFragment
 import com.example.mappccc.ui.setting.view.SettingBottomSheetDialogFragment
 import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.extentions.TAG
+import java.lang.System.exit
 import javax.inject.Inject
 
 interface MainRouter {
@@ -53,9 +55,18 @@ class MainRouterImpl @Inject constructor(
     }
 
     override suspend fun goToSearchScreen(requestKey: String): Bundle {
+        val navOptions = navOptions {
+            anim {
+                enter = R.anim.fade_in
+                exit = R.anim.fade_out
+                popEnter = R.anim.fade_in
+                popExit = R.anim.fade_out
+            }
+        }
         return routerManager.navigateForResultSuspend(
             navDirections = MainFragmentDirections.actionMainFragmentToSearchFragment(),
             requestKey = requestKey,
+            navOptions = navOptions,
         )
     }
 

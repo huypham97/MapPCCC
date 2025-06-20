@@ -125,7 +125,10 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         setupMapFragment()
 
         // Get current location and move to it
-        viewModel.getCurrentLocation()
+        if (viewModel.navigationState.value.isFirstTimeInitialization) {
+            viewModel.getCurrentLocation()
+            viewModel.navigationState.value.copy(isFirstTimeInitialization = false)
+        }
 
         // Initialize Navigation SDK
         initializeNavigationSdk()

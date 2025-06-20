@@ -5,4 +5,5 @@ data class NavigationState(
     val currentRoute: Route? = null,
     val remainingDistance: Double = 0.0,
     val remainingTime: Long = 0L,
+    val isFirstTimeInitialization: Boolean = false,
 )
