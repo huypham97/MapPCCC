@@ -70,7 +70,15 @@ class DetailFirePointBottomSheetFragment :
         binding.rvFacilityList.apply {
             layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
             adapter = facilitiesPagingAdapter
+            viewTreeObserver.addOnGlobalLayoutListener {
+                notifyMainFragmentSizeChanged()
+            }
         }
+    }
+
+    private fun notifyMainFragmentSizeChanged() {
+        val mainFragment = parentFragment as? MainFragment
+        mainFragment?.setupFooterForCurrentBottomSheet()
     }
 
     override fun initActions() {

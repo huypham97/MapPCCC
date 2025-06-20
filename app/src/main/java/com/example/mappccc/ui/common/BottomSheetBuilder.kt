@@ -245,6 +245,7 @@ class BottomSheetController internal constructor(
                     BottomSheetBehavior.STATE_HIDDEN -> {
                         handleBottomSheetHidden()
                         onBottomSheetHidden?.invoke()
+                        Logger.d(TAG, "Bottom sheet hidden")
                     }
                     BottomSheetBehavior.STATE_COLLAPSED -> {
                         onBottomSheetCollapsed?.invoke()

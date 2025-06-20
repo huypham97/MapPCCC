@@ -15,7 +15,6 @@ import com.example.mappccc.ui.maptype.view.MapTypeBottomSheetFragment
 import com.example.mappccc.ui.setting.view.SettingBottomSheetDialogFragment
 import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.extentions.TAG
-import java.lang.System.exit
 import javax.inject.Inject
 
 interface MainRouter {

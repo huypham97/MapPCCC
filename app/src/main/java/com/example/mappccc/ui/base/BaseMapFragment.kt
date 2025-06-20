@@ -74,6 +74,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
 
     private var cancelNavigationControl: View? = null
 
+    private var isFirstTimeInitialization = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupLocationPermissionLauncher()
@@ -125,9 +127,9 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         setupMapFragment()
 
         // Get current location and move to it
-        if (viewModel.navigationState.value.isFirstTimeInitialization) {
+        if (isFirstTimeInitialization) {
             viewModel.getCurrentLocation()
-            viewModel.navigationState.value.copy(isFirstTimeInitialization = false)
+            isFirstTimeInitialization = false
         }
 
         // Initialize Navigation SDK

@@ -172,8 +172,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 bindRouterManager()
                 // Force to update navigation ui
                 onChangeNavigationModeState(viewModel.uiState.value.isNavigationActive)
-
-                Logger.d(TAG, "Bottom sheet hidden")
             }
             .setOnShownCallback {
                 Logger.d(TAG, "Bottom sheet shown")
@@ -187,7 +185,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .setOnSlideCallback { bottomSheet, _, bottomSheetType ->
                 when (bottomSheetType) {
                     BottomSheetType.DETAIL_FIRE_POINT -> {
-                        setupFooter(bottomSheet)
+                        setupFooterForCurrentBottomSheet()
                     }
 
                     else -> {
@@ -198,7 +196,15 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .build()
     }
 
+    fun setupFooterForCurrentBottomSheet() {
+        if (bottomSheetController.getCurrentBottomSheetType() == BottomSheetType.DETAIL_FIRE_POINT) {
+            val bottomSheetView = binding.persistentBottomSheetContainer
+            setupFooter(bottomSheetView)
+        }
+    }
+
     private fun setupFooter(bottomSheet: View) {
+        Logger.d(TAG, "bottom sheet setup footer")
         val bottomSheetVisibleHeight = min(
             bottomSheet.height,
             ScreenUtils.getScreenHeight(requireContext()) - ScreenUtils.getNavigationBarHeight(
