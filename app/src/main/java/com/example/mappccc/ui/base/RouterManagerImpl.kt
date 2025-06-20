@@ -496,6 +496,39 @@ open class RouterManagerImpl @Inject constructor() : RouterManager {
         )
     }
 
+    override suspend fun navigateForResultSuspend(
+        navDirections: NavDirections,
+        requestKey: String,
+        navOptions: NavOptions?
+    ): Bundle = suspendCancellableCoroutine { continuation ->
+        ensureStarted {
+            try {
+                pendingContinuations[requestKey] = continuation
+
+                setupSuspendResultListener(requestKey)
+
+                navigateSafety(
+                    destinationResId = navDirections.actionId,
+                    args = navDirections.arguments,
+                    navOptions = navOptions,
+                    useDefaultAnimation = false,
+                )
+
+                continuation.invokeOnCancellation {
+                    Logger.d(debugString = "Navigation result request cancelled for key: $requestKey")
+                    cleanupResultRequest(requestKey)
+                }
+
+            } catch (e: Exception) {
+                Logger.e(errorString = "Error in navigateForResultSuspendWithOptions: ${e.message}")
+                pendingContinuations.remove(requestKey)
+                if (continuation.isActive) {
+                    continuation.resumeWithException(e)
+                }
+            }
+        }
+    }
+
     private fun setupSuspendResultListener(requestKey: String) {
         currentFragment?.parentFragmentManager?.setFragmentResultListener(
             requestKey,

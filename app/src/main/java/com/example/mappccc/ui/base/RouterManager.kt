@@ -134,6 +134,12 @@ interface RouterManager {
         requestKey: String,
     ): Bundle
 
+    suspend fun navigateForResultSuspend(
+        navDirections: NavDirections,
+        requestKey: String,
+        navOptions: NavOptions? = null
+    ): Bundle
+
     fun backToPreviousScreen(): Boolean
 
     fun backToScreen(): Boolean

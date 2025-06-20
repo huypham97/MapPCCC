@@ -34,10 +34,12 @@ import com.example.mappccc.ui.detail_location.view.DetailLocationBottomSheetFrag
 import com.example.mappccc.ui.direction.DirectionBottomSheetFragment
 import com.example.mappccc.ui.firepoint.view.DetailFirePointBottomSheetFragment
 import com.example.mappccc.ui.home.model.BottomSheetType
+import com.example.mappccc.ui.home.model.LocationButtonState
 import com.example.mappccc.ui.home.model.MarkerType
 import com.example.mappccc.ui.home.viewmodel.MainEvent
 import com.example.mappccc.ui.home.viewmodel.MainViewModel
 import com.example.mappccc.ui.maptype.viewmodel.MapTypeBottomSheetViewModel
+import com.example.mappccc.utils.CommonUtils
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
 import com.example.mappccc.utils.extentions.observe
@@ -94,6 +96,16 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mapMarkerManager = MapMarkerManager(requireContext())
+    }
+
+    override fun onLocationPermissionChanged(hasPermission: Boolean) {
+        viewModel.updateUiState {
+            copy(
+                locationButtonState = LocationButtonState.fromPermissionStatus(
+                    hasPermission,
+                ),
+            )
+        }
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
@@ -160,8 +172,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 bindRouterManager()
                 // Force to update navigation ui
                 onChangeNavigationModeState(viewModel.uiState.value.isNavigationActive)
-
-                Logger.d(TAG, "Bottom sheet hidden")
             }
             .setOnShownCallback {
                 Logger.d(TAG, "Bottom sheet shown")
@@ -175,7 +185,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .setOnSlideCallback { bottomSheet, _, bottomSheetType ->
                 when (bottomSheetType) {
                     BottomSheetType.DETAIL_FIRE_POINT -> {
-                        setupFooter(bottomSheet)
+                        setupFooterForCurrentBottomSheet()
                     }
 
                     else -> {
@@ -186,7 +196,15 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             .build()
     }
 
+    fun setupFooterForCurrentBottomSheet() {
+        if (bottomSheetController.getCurrentBottomSheetType() == BottomSheetType.DETAIL_FIRE_POINT) {
+            val bottomSheetView = binding.persistentBottomSheetContainer
+            setupFooter(bottomSheetView)
+        }
+    }
+
     private fun setupFooter(bottomSheet: View) {
+        Logger.d(TAG, "bottom sheet setup footer")
         val bottomSheetVisibleHeight = min(
             bottomSheet.height,
             ScreenUtils.getScreenHeight(requireContext()) - ScreenUtils.getNavigationBarHeight(
@@ -256,6 +274,17 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
             onChangeNavigationModeState(isNavigationActive)
         }
 
+        viewModel.uiState.observe(
+            lifecycleOwner = viewLifecycleOwner,
+            state = Lifecycle.State.CREATED,
+            mapper = { it.locationButtonState }
+        ) { state ->
+            binding.btnMyLocation.apply {
+                setImageResource(state.iconRes)
+                setColorFilter(CommonUtils.getColor(state.tintColorRes))
+            }
+        }
+
         mapTypeBottomSheetViewModel.uiState.observe(
             lifecycleOwner = viewLifecycleOwner,
             state = Lifecycle.State.CREATED,
@@ -298,8 +327,6 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
                 }
             }
         }
-
-
 
         viewModel.uiEvent.observeEvent(viewLifecycleOwner) { event ->
             when (event) {
@@ -485,7 +512,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         }
 
         binding.btnMyLocation.setOnSafeClickListener {
-            viewModel.getCurrentLocation()
+            handleMyLocationButtonClick()
         }
 
         binding.rlSearchContainer.setOnSafeClickListener {

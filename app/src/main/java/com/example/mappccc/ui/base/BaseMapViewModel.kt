@@ -36,7 +36,7 @@ sealed class MapEvent {
 abstract class BaseMapViewModel<S, E>(
     private val getCurrentLocationUseCase: GetCurrentLocationUseCase,
     private val getDirectionsUseCase: GetDirectionsUseCase,
-    private val startLocationUpdatesUseCase: StartLocationUpdatesUseCase, // Added for continuous updates
+    private val startLocationUpdatesUseCase: StartLocationUpdatesUseCase,
     private val stopLocationUpdatesUseCase: StopLocationUpdatesUseCase,
     private val initNavigationSdkUseCase: InitNavigationSdkUseCase,
     private val startNavigationUseCase: StartNavigationUseCase,
@@ -55,23 +55,12 @@ abstract class BaseMapViewModel<S, E>(
 
     private var locationUpdatesJob: Job? = null
 
-    init {
-//        startObservingLocationUpdates()
-    }
-
-    /**
-     * Called when the map is ready to be interacted with.
-     * Triggers initial current location fetch and sets UI state to Ready.
-     */
-    fun onMapReady() {
-        getCurrentLocation()
-    }
-
     /**
      * Fetches the current location once.
      * Updates [_currentLocation] and sends [MapEvent.LocationUpdated] or [MapEvent.Error].
      */
     fun getCurrentLocation() {
+        Logger.d(TAG, "Test")
         viewModelScope.launch {
             getCurrentLocationUseCase.invoke(Unit)
                 .onSuccess { location ->

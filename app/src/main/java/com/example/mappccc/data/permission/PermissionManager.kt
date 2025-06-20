@@ -100,7 +100,7 @@ interface PermissionManager {
      * @param activity The [Activity] context to display the dialog.
      * @param deniedPermissions A list of permission strings that were permanently denied. This can be used to customize the message.
      * @param title The title of the dialog. Defaults to "Permission Denied".
-     * @param messagePrefix A prefix for the message explaining the situation.
+     * @param message A prefix for the message explaining the situation.
      *                      Defaults to "To use this feature, you need to grant the following permissions from app settings:".
      * @param positiveButtonText Text for the button that navigates to app settings. Defaults to "Settings".
      * @param negativeButtonText Text for the button to close the dialog. Defaults to "Close".
@@ -109,7 +109,7 @@ interface PermissionManager {
         activity: Activity,
         deniedPermissions: List<String>,
         title: String = CommonUtils.getString(R.string.title_permission_denied),
-        messagePrefix: String = "Để sử dụng tính năng này, bạn cần cấp các quyền sau từ cài đặt ứng dụng:",
+        message: String,
         positiveButtonText: String = CommonUtils.getString(R.string.button_settings),
         negativeButtonText: String = CommonUtils.getString(R.string.button_close),
     )

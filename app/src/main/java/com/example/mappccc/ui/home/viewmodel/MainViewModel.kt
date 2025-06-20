@@ -20,6 +20,7 @@ import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
 import com.example.mappccc.ui.base.BaseMapViewModel
 import com.example.mappccc.ui.base.MapEvent
 import com.example.mappccc.ui.home.model.DirectionsResult
+import com.example.mappccc.ui.home.model.LocationButtonState
 import com.example.mappccc.ui.home.router.MainRouter
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_RESULT_KEY
 import com.example.mappccc.ui.search.view.SearchFragment.Companion.SEARCH_SCREEN_KEY
@@ -49,6 +50,7 @@ data class MainViewState(
     val isNavigationActive: Boolean = false,
     val isSimulationActive: Boolean = false,
     val isLoggedIn: Boolean = false,
+    val locationButtonState: LocationButtonState = LocationButtonState.fromPermissionStatus(false),
 )
 
 sealed class MainEvent {
@@ -277,6 +279,8 @@ class MainViewModel @Inject constructor(
     fun handleClickMarkFirePlace(hasFirePointMarker: Boolean) {
         if (hasFirePointMarker) {
             mainRouter.showWarningNotification()
+        } else if (!_uiState.value.locationButtonState.isEnabled) {
+            mainRouter.showErrorNotFindMyLocation()
         } else {
             mainRouter.showMarkFirePlaceDialog(
                 onPositiveClick = {
@@ -323,7 +327,7 @@ class MainViewModel @Inject constructor(
         if (utilityLocate != null && firePointLocate != null) {
             calculateRouteAndNavigate(origin = utilityLocate, destination = firePointLocate)
         } else {
-            mainRouter.showNoFiresMessage()
+            mainRouter.showNoFiresMessageAlertDialog()
         }
     }
 
