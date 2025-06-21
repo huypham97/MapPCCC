@@ -4,6 +4,7 @@ import androidx.fragment.app.viewModels
 import com.example.mappccc.R
 import com.example.mappccc.databinding.BottomSheetDialogFragmentSettingBinding
 import com.example.mappccc.ui.base.BaseBottomSheetDialogFragment
+import com.example.mappccc.ui.home.view.MainFragment
 import com.example.mappccc.ui.setting.viewmodel.SettingBottomSheetViewModel
 import com.example.mappccc.utils.extentions.setOnSafeClickListener
 import dagger.hilt.android.AndroidEntryPoint
@@ -20,6 +21,10 @@ class SettingBottomSheetDialogFragment :
 
     override fun initActions() {
         super.initActions()
+
+        binding.ivClose.setOnSafeClickListener {
+            dismiss()
+        }
 
         binding.llContainerButtonLogout.setOnSafeClickListener {
             viewModel.performLogout()

@@ -1,8 +1,6 @@
 package com.example.mappccc.ui.base
 
-import android.R.attr.duration
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Bundle
@@ -12,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -47,7 +46,6 @@ import com.google.android.libraries.navigation.SupportNavigationFragment
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.core.graphics.createBitmap
 
 /**
  * Abstract base fragment for displaying a Google Map and handling common map-related functionalities
@@ -137,12 +135,6 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     private fun handleLocationPermissionGranted() {
         // Initialize map first
         setupMapFragment()
-
-        // Get current location and move to it
-        if (isFirstTimeInitialization) {
-            viewModel.getCurrentLocation()
-            isFirstTimeInitialization = false
-        }
 
         // Initialize Navigation SDK
         initializeNavigationSdk()
@@ -237,6 +229,10 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         if (locationPermissionGranted) {
             Log.d(TAG, "Location permission already granted onMapReady.")
             initMapAndNavigatorDependentFeatures()
+            if (isFirstTimeInitialization) {
+                viewModel.getCurrentLocation()
+                isFirstTimeInitialization = false
+            }
         } else {
             Log.d(TAG, "Requesting location permissions onMapReady.")
             setupBasicMapFeatures(map)
