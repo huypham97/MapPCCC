@@ -214,7 +214,7 @@ class MainFragment : BaseMapFragment<FragmentMainBinding>() {
         val footer = bottomSheet.findViewById<LinearLayout>(R.id.ll_container_button)
         val minVisibleHeight =
             bottomSheet.height - bottomSheet.findViewById<FrameLayout>(R.id.fl_container_list).height
-        if (bottomSheetVisibleHeight <= minVisibleHeight) {
+        if (bottomSheetVisibleHeight < minVisibleHeight) {
             footer.y = tempPos
         } else {
             footer.y = (bottomSheetVisibleHeight - footer.height).toFloat()

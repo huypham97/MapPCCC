@@ -1,12 +1,16 @@
 package com.example.mappccc.ui.base
 
+import android.R.attr.duration
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,13 +27,18 @@ import com.example.mappccc.ui.common.NavigationManager
 import com.example.mappccc.ui.home.model.MapConfig
 import com.example.mappccc.ui.home.view.MainActivity
 import com.example.mappccc.utils.Logger
+import com.example.mappccc.utils.StringUtils.toFormattedDistance
+import com.example.mappccc.utils.StringUtils.toFormattedDuration
 import com.example.mappccc.utils.extentions.TAG
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.Marker
+import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.gms.maps.model.Polyline
 import com.google.android.gms.maps.model.PolylineOptions
 import com.google.android.libraries.navigation.CustomControlPosition
@@ -38,6 +47,7 @@ import com.google.android.libraries.navigation.SupportNavigationFragment
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.core.graphics.createBitmap
 
 /**
  * Abstract base fragment for displaying a Google Map and handling common map-related functionalities
@@ -75,6 +85,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     private var cancelNavigationControl: View? = null
 
     private var isFirstTimeInitialization = true
+
+    private var routeInfoMarker: Marker? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,7 +187,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
 
                 if (wasLocationGranted) {
                     Log.d(TAG, "Location permissions granted.")
-                    initializeNavigationSdk()
+                    handleLocationPermissionGranted()
                 } else {
                     Log.w(
                         TAG,
@@ -310,11 +322,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
             }
 
             is MapEvent.NavigationStarted -> {
-                drawRoute(
-                    event.route.points.map { LatLng(it.latitude, it.longitude) },
-                    Color.RED,
-                    WIDTH_10,
-                )
+                drawRouteWithInfo(event.route)
                 focusOnPath(event.route.points.map { LatLng(it.latitude, it.longitude) })
                 onNavigationStarted(event.route)
             }
@@ -410,6 +418,59 @@ abstract class BaseMapFragment<B : ViewDataBinding>
         }
     }
 
+    fun drawRouteWithInfo(
+        route: Route,
+        color: Int = Color.RED,
+        width: Float = WIDTH_10,
+    ): Polyline? {
+        val routePoints = route.points.map { LatLng(it.latitude, it.longitude) }
+        val polyline = drawRoute(routePoints, color, width)
+
+        if (routePoints.isNotEmpty()) {
+            addRouteInfoMarker(routePoints, route.duration.toInt(), route.distance.toInt())
+        }
+
+        return polyline
+    }
+
+    private fun addRouteInfoMarker(routePoints: List<LatLng>, duration: Int?, distance: Int?) {
+        if (routePoints.isEmpty()) return
+
+        val middleIndex = routePoints.size / 2
+        val middlePoint = routePoints[middleIndex]
+
+        val routeInfo = "${duration.toFormattedDuration()} - ${distance.toFormattedDistance()}"
+
+        routeInfoMarker = googleMap?.addMarker(
+            MarkerOptions()
+                .position(middlePoint)
+                .icon(createRouteInfoMarkerIcon(routeInfo))
+                .title(routeInfo)
+                .anchor(0.5f, 0.5f)
+        )
+
+        routeInfoMarker?.showInfoWindow()
+    }
+
+    private fun createRouteInfoMarkerIcon(routeInfo: String): BitmapDescriptor {
+        val markerView = LayoutInflater.from(requireContext())
+            .inflate(R.layout.view_route_info_marker, null)
+
+        val tvRouteInfo = markerView.findViewById<TextView>(R.id.tv_route_info)
+        tvRouteInfo.text = routeInfo
+
+        // Measure and layout the view
+        markerView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        markerView.layout(0, 0, markerView.measuredWidth, markerView.measuredHeight)
+
+        // Create bitmap from view
+        val bitmap = createBitmap(markerView.measuredWidth, markerView.measuredHeight)
+        val canvas = Canvas(bitmap)
+        markerView.draw(canvas)
+
+        return BitmapDescriptorFactory.fromBitmap(bitmap)
+    }
+
     /**
      * Draws a polyline on the map.
      * @param routePoints List of [LatLng] points to draw the polyline.
@@ -419,7 +480,7 @@ abstract class BaseMapFragment<B : ViewDataBinding>
      */
     fun drawRoute(
         routePoints: List<LatLng>,
-        color: Int = Color.BLUE,
+        color: Int = Color.RED,
         width: Float = WIDTH_10,
     ): Polyline? {
         clearRoute()
@@ -440,6 +501,8 @@ abstract class BaseMapFragment<B : ViewDataBinding>
     fun clearRoute() {
         currentRoutePolyline?.remove()
         currentRoutePolyline = null
+        routeInfoMarker?.remove()
+        routeInfoMarker = null
     }
 
     /**
@@ -615,6 +678,16 @@ abstract class BaseMapFragment<B : ViewDataBinding>
      * @return The custom info window view, or null.
      */
     protected open fun getInfoContents(marker: Marker): View? {
+        if (marker == routeInfoMarker) {
+            val infoView = LayoutInflater
+                .from(requireContext())
+                .inflate(R.layout.view_route_info_marker, null)
+
+            val tvRouteInfo = infoView.findViewById<TextView>(R.id.tv_route_info)
+            tvRouteInfo.text = marker.title
+
+            return infoView
+        }
         return null
     }
 

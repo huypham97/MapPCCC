@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_route_info_marker"
+    android:elevation="@dimen/et_dimen_4"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/et_dimen_8"
+    android:paddingVertical="@dimen/et_dimen_4">
+
+    <TextView
+        android:id="@+id/tv_route_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/roboto_medium"
+        android:maxLines="1"
+        android:includeFontPadding="false"
+        android:textColor="@color/black"
+        android:textSize="@dimen/et_text_size_14"
+        tools:text="9 min" />
+
+</LinearLayout>

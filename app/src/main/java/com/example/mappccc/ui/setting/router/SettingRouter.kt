@@ -1,5 +1,6 @@
 package com.example.mappccc.ui.setting.router
 
+import android.content.Intent
 import com.example.mappccc.R
 import com.example.mappccc.ui.base.AnimationType
 import com.example.mappccc.ui.base.RouterManager
@@ -21,6 +22,7 @@ class SettingRouterImpl @Inject constructor(
     override fun goToLoginScreen() {
         routerManager.startActivityWithAnimation(
             LoginActivity::class.java,
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK,
             finishCurrent = true,
             animationType = AnimationType.SLIDE_RIGHT_TO_LEFT,
         )
