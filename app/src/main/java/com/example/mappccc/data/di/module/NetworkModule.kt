@@ -35,7 +35,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_AUTH_URL = NetworkConstants.BASE_URL
+    private const val BASE_AUTH_URL = BuildConfig.BASE_URL
     private const val GOOGLE_MAPS_BASE_URL = NetworkConstants.GOOGLE_MAPS_BASE_URL
     private const val CACHE_SIZE_BYTES = 10 * 1024 * 1024L // 10 MB
     private const val TIMEOUT_SECONDS = 60L
