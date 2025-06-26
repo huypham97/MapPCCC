@@ -8,15 +8,18 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
+/**
+ * Use case for starting location updates
+ */
 interface StartLocationUpdatesUseCase : BaseUseCase<Flow<Location>, Long?>
 
 class StartLocationUpdatesUseCaseImpl @Inject constructor(
     @IoDispatcher override var dispatcher: CoroutineDispatcher,
-    private val locationRepository: LocationRepository
+    private val locationRepository: LocationRepository,
 ) : StartLocationUpdatesUseCase {
 
     override suspend fun execute(params: Long?): Flow<Location> {
-        return locationRepository.requestLocationUpdates(params ?: 5000L)
+        val intervalMs = params ?: 5000L
+        return locationRepository.requestLocationUpdates(intervalMs)
     }
-
 }
