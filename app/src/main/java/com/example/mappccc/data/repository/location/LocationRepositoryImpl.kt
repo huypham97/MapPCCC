@@ -26,6 +26,10 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of LocationRepository
+ * Handles all location-related data operations
+ */
 @Singleton
 @SuppressLint("MissingPermission")
 class LocationRepositoryImpl @Inject constructor(
@@ -52,12 +56,7 @@ class LocationRepositoryImpl @Inject constructor(
     )
 
     override suspend fun getCurrentLocation(): Location {
-        if (!permissionManager.hasLocationPermissions()) {
-            throw SecurityException("Location permission not granted")
-        }
-        if (!isLocationServicesEnabled()) {
-            throw Exception("Location services are disabled on the device.")
-        }
+        validateLocationAccess()
 
         return try {
             // Try to get last known location first (faster)
@@ -74,10 +73,10 @@ class LocationRepositoryImpl @Inject constructor(
 
             currentLocation?.let {
                 Location(it.latitude, it.longitude)
-            } ?: throw Exception("Unable to get current location. Ensure GPS is enabled.")
+            } ?: throw LocationException("Unable to get current location. Ensure GPS is enabled.")
 
         } catch (e: Exception) {
-            throw Exception("Failed to get current location: ${e.message}", e)
+            throw LocationException("Failed to get current location: ${e.message}", e)
         }
     }
 
@@ -86,12 +85,7 @@ class LocationRepositoryImpl @Inject constructor(
     }
 
     override suspend fun requestLocationUpdates(intervalMs: Long): Flow<Location> {
-        if (!permissionManager.hasLocationPermissions()) {
-            throw SecurityException("Location permission not granted")
-        }
-        if (!isLocationServicesEnabled()) {
-            throw Exception("Location services are disabled on the device.")
-        }
+        validateLocationAccess()
 
         if (locationCallback == null) {
             val customLocationRequest = LocationRequest.Builder(
@@ -124,7 +118,7 @@ class LocationRepositoryImpl @Inject constructor(
                         Looper.getMainLooper(),
                     )
                 } catch (e: Exception) {
-                    close(e)
+                    close(LocationException("Failed to start location updates: ${e.message}", e))
                 }
 
                 awaitClose {
@@ -149,4 +143,22 @@ class LocationRepositoryImpl @Inject constructor(
         return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
                 locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
     }
+
+    override fun hasLocationPermissions(): Boolean {
+        return permissionManager.hasLocationPermissions()
+    }
+
+    private fun validateLocationAccess() {
+        if (!hasLocationPermissions()) {
+            throw SecurityException("Location permission not granted")
+        }
+        if (!isLocationServicesEnabled()) {
+            throw LocationException("Location services are disabled on the device.")
+        }
+    }
+
+    /**
+     * Custom exception for location-related errors
+     */
+    class LocationException(message: String, cause: Throwable? = null) : Exception(message, cause)
 }

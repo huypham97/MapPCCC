@@ -1,221 +1,209 @@
 package com.example.mappccc.data.repository.navigation
 
 import android.app.Application
+import android.content.Context
 import com.example.mappccc.domain.model.Location
-import com.example.mappccc.domain.model.NavigationState
+import com.example.mappccc.domain.model.NavigationStatus
 import com.example.mappccc.domain.model.Route
+import com.example.mappccc.ui.common.NavigationManager
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
-import com.google.android.libraries.navigation.NavigationApi
-import com.google.android.libraries.navigation.Navigator
-import com.google.android.libraries.navigation.RoadSnappedLocationProvider
-import com.google.android.libraries.navigation.Waypoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.collect
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Implementation of NavigationRepository using NavigationManager
+ * Manages navigation state and delegates to NavigationManager for actual operations
+ */
 @Singleton
 class NavigationRepositoryImpl @Inject constructor(
-    private val application: Application,
+    private val locationRepository: com.example.mappccc.data.repository.location.LocationRepository,
+    @ApplicationContext private val context: Context
 ) : NavigationRepository {
 
-    private val _navigationState = MutableStateFlow(NavigationState())
-    private val _roadSnappedLocationUpdates = MutableStateFlow<Location?>(null)
+    private val navigationManager = NavigationManager.getInstance()
+    private val _navigationStatus = MutableStateFlow(NavigationStatus.IDLE)
+    private var isInitialized = false
 
-    private var navigator: Navigator? = null
-    private var roadSnappedLocationProvider: RoadSnappedLocationProvider? = null
+    override suspend fun getCurrentLocation(): Location {
+        return locationRepository.getCurrentLocation()
+    }
 
-    // Listeners to manage lifecycle of SDK callbacks
-    private var arrivalListener: Navigator.ArrivalListener? = null
-    private var routeChangedListener: Navigator.RouteChangedListener? = null
-    private var remainingTimeOrDistanceChangedListener: Navigator.RemainingTimeOrDistanceChangedListener? =
-        null
-    private var locationListener: RoadSnappedLocationProvider.LocationListener? = null
+    override suspend fun initializeNavigationSdk() {
+        if (isInitialized) {
+            Logger.d(TAG, "Navigation SDK already initialized")
+            return
+        }
 
-    override fun initializeNavigationSdk() {
-        if (navigator != null) return
+        try {
+            when (context) {
+                is Application -> {
+                    navigationManager.initialize(context, createNavigationCallback())
+                }
 
-        NavigationApi.getNavigator(application, object : NavigationApi.NavigatorListener {
-            override fun onError(errorCode: Int) {
-//                close(Exception("Failed to initialize Navigation API. Error code: $errorCode"))
-                Logger.e(TAG, "Failed to initialize Navigation API. Error code: $errorCode")
+                else -> {
+                    val application = context.applicationContext as? Application
+                    if (application != null) {
+                        navigationManager.initialize(application, createNavigationCallback())
+                    } else {
+                        throw IllegalStateException("Context must be Application or provide Application context")
+                    }
+                }
             }
+            isInitialized = true
+            Logger.d(TAG, "Navigation SDK initialization started")
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to initialize Navigation SDK: ${e.message}")
+            _navigationStatus.value = NavigationStatus.ERROR
+            throw NavigationInitializationException("Failed to initialize Navigation SDK", e)
+        }
+    }
 
-            override fun onNavigatorReady(navigator: Navigator?) {
-                this@NavigationRepositoryImpl.navigator = navigator
-                roadSnappedLocationProvider =
-                    NavigationApi.getRoadSnappedLocationProvider(application)
-//                trySend(Unit)
-//                channel.close()
+    private fun createNavigationCallback() = object : NavigationManager.NavigationCallback {
+        override fun onNavigatorReady(navigator: com.google.android.libraries.navigation.Navigator) {
+            Logger.d(TAG, "Navigator ready in repository")
+            _navigationStatus.value = NavigationStatus.IDLE
+        }
+
+        override fun onError(error: NavigationManager.NavigationError, message: String) {
+            Logger.e(TAG, "Navigation error in repository: $error - $message")
+            _navigationStatus.value = NavigationStatus.ERROR
+        }
+
+        override fun onArrival(waypointTitle: String, isFinalDestination: Boolean) {
+            Logger.d(TAG, "Arrival event: $waypointTitle, final: $isFinalDestination")
+            if (isFinalDestination) {
+                _navigationStatus.value = NavigationStatus.ARRIVED
             }
+        }
 
-        })
+        override fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {
+            Logger.d(TAG, "Route changed: $currentWaypoint")
+        }
+
+        override fun onRemainingTimeOrDistanceChanged() {
+            // Navigation is active if we're getting time/distance updates
+            if (_navigationStatus.value != NavigationStatus.NAVIGATING) {
+                _navigationStatus.value = NavigationStatus.NAVIGATING
+            }
+        }
+
+        override fun onNavigationStopped() {
+            Logger.d(TAG, "Navigation stopped in repository")
+            _navigationStatus.value = NavigationStatus.IDLE
+        }
+    }
+
+    override suspend fun isNavigatorReady(): Boolean {
+        return try {
+            navigationManager.isNavigatorReady
+        } catch (e: Exception) {
+            Logger.e(TAG, "Error checking navigator ready state: ${e.message}")
+            false
+        }
     }
 
     override suspend fun startNavigation(route: Route) {
-        val currentNavigator =
-            navigator ?: throw IllegalStateException("Navigation SDK not initialized.")
-
-        // Convert domain Location to Google Navigation SDK Waypoint
-        val waypoints =
-            route.points.map { Waypoint.builder().setLatLng(it.latitude, it.longitude).build() }
-        if (waypoints.isEmpty()) {
-            throw IllegalArgumentException("Route must contain at least one point to navigate.")
+        if (!isInitialized) {
+            throw NavigationNotInitializedException("Navigation SDK not initialized")
         }
 
-        val pendingRoute = currentNavigator.setDestinations(waypoints)
+        try {
+            _navigationStatus.value = NavigationStatus.CALCULATING_ROUTE
 
-        callbackFlow<Unit> {
-            pendingRoute.setOnResultListener { routeStatus ->
-                when (routeStatus) {
-                    Navigator.RouteStatus.OK -> {
-                        currentNavigator.startGuidance()
-                        // Register SDK-specific listeners
-                        registerNavigationListeners()
-                        _navigationState.value = NavigationState(
-                            isNavigating = true,
-                            currentRoute = route,
-                            remainingDistance = route.distance,
-                            remainingTime = route.duration,
-                        )
-                        trySend(Unit)
-                        channel.close()
-                    }
-
-                    else -> {
-                        close(Exception("Route calculation failed: $routeStatus"))
-                    }
-                }
+            // Convert route to waypoints and start navigation
+            val waypoints = route.points.map { point ->
+                com.example.mappccc.ui.common.WaypointData.fromLatLng(
+                    com.google.android.gms.maps.model.LatLng(point.latitude, point.longitude),
+                    "Waypoint"
+                )
             }
-        }.collect()
 
-        // Simulate for debug builds (keep this logic in the service if you want to control simulation from data layer)
-        // If BuildConfig.DEBUG is not accessible here, pass a debug flag from app module.
-        // if (BuildConfig.DEBUG) { // Assuming BuildConfig is accessible or pass a flag
-        //    currentNavigator.simulator?.simulateLocationsAlongExistingRoute(
-        //        SimulationOptions().speedMultiplier(5.0f)
-        //    )
-        // }
+            if (waypoints.isNotEmpty()) {
+                navigationManager.navigateToDestinations(
+                    waypoints,
+                    object : NavigationManager.RouteCallback {
+                        override fun onRouteReady(
+                            duration: Int,
+                            distance: Int,
+                            bounds: com.google.android.gms.maps.model.LatLngBounds?
+                        ) {
+                            _navigationStatus.value = NavigationStatus.NAVIGATING
+                            Logger.d(TAG, "Route ready, starting navigation")
+                        }
+
+                        override fun onRouteError(
+                            error: NavigationManager.NavigationError,
+                            message: String
+                        ) {
+                            _navigationStatus.value = NavigationStatus.ERROR
+                            Logger.e(TAG, "Route error: $error - $message")
+                        }
+                    })
+            } else {
+                throw IllegalArgumentException("No waypoints provided for navigation")
+            }
+        } catch (e: Exception) {
+            _navigationStatus.value = NavigationStatus.ERROR
+            Logger.e(TAG, "Failed to start navigation: ${e.message}")
+            throw NavigationException("Failed to start navigation", e)
+        }
     }
 
     override suspend fun stopNavigation() {
-        val currentNavigator = navigator ?: return
-
-        unregisterNavigationListeners()
-        currentNavigator.stopGuidance()
-        currentNavigator.clearDestinations()
-
-        _navigationState.value = NavigationState(isNavigating = false)
+        try {
+            navigationManager.stopNavigationAndReturnToMapMode()
+            _navigationStatus.value = NavigationStatus.IDLE
+            Logger.d(TAG, "Navigation stopped successfully")
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to stop navigation: ${e.message}")
+            throw NavigationException("Failed to stop navigation", e)
+        }
     }
 
-    override fun observeNavigationState(): Flow<NavigationState> {
-        return _navigationState.asStateFlow()
+    override suspend fun setAudioGuidance(enabled: Boolean) {
+        try {
+            navigationManager.setAudioGuidance(enabled)
+            Logger.d(TAG, "Audio guidance set to: $enabled")
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to set audio guidance: ${e.message}")
+            throw NavigationException("Failed to set audio guidance", e)
+        }
     }
 
-    private fun registerNavigationListeners() {
-        val currentNavigator = navigator ?: return
-        val currentRoadSnappedLocationProvider = roadSnappedLocationProvider ?: return
-
-        // Arrival listener
-        arrivalListener = Navigator.ArrivalListener { arrivalEvent ->
-            if (arrivalEvent.isFinalDestination) {
-                // Navigation finished
-                _navigationState.value = _navigationState.value.copy(
-                    isNavigating = false,
-                    remainingDistance = 0.0,
-                    remainingTime = 0L,
-                )
-                unregisterNavigationListeners()
-            } else {
-                currentNavigator.continueToNextDestination()
-                currentNavigator.startGuidance()
-                // Update navigation state with next leg info if available
-                currentNavigator.timeAndDistanceList.firstOrNull()?.let {
-                    _navigationState.value = _navigationState.value.copy(
-                        remainingDistance = it.meters.toDouble(),
-                        remainingTime = it.seconds.toLong()
-                    )
-                }
-            }
+    override suspend fun enableSimulation(speedMultiplier: Float) {
+        try {
+            navigationManager.enableSimulation(speedMultiplier)
+            Logger.d(TAG, "Simulation enabled with speed multiplier: $speedMultiplier")
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to enable simulation: ${e.message}")
+            throw NavigationException("Failed to enable simulation", e)
         }
-        currentNavigator.addArrivalListener(arrivalListener)
-
-        // Route changed listener
-        routeChangedListener = Navigator.RouteChangedListener {
-            // Re-evaluate current route and remaining info
-            val timeAndDistanceList = currentNavigator.timeAndDistanceList
-            val totalRemaining = timeAndDistanceList.firstOrNull()
-
-            val firstSegment = currentNavigator.routeSegments.firstOrNull()
-            val newPoints =
-                firstSegment?.latLngs?.map { Location(it.latitude, it.longitude) } ?: emptyList()
-
-            val newDistance =
-                totalRemaining?.meters?.toDouble() ?: _navigationState.value.remainingDistance
-            val newDuration =
-                totalRemaining?.seconds?.toLong() ?: _navigationState.value.remainingTime
-
-            currentNavigator.routeSegments?.let { sdkRoute ->
-                _navigationState.value = _navigationState.value.copy(
-                    currentRoute = Route(
-                        points = newPoints,
-                        distance = newDistance,
-                        duration = newDuration,
-                    )
-                )
-            }
-        }
-        currentNavigator.addRouteChangedListener(routeChangedListener)
-
-        // Remaining time/distance listener
-        remainingTimeOrDistanceChangedListener = Navigator.RemainingTimeOrDistanceChangedListener {
-            currentNavigator.timeAndDistanceList.firstOrNull()?.let {
-                _navigationState.value = _navigationState.value.copy(
-                    remainingDistance = it.meters.toDouble(),
-                    remainingTime = it.seconds.toLong()
-                )
-            }
-        }
-        // Set update frequency, e.g., update every 5 seconds or 50 meters
-        currentNavigator.addRemainingTimeOrDistanceChangedListener(
-            5,
-            50,
-            remainingTimeOrDistanceChangedListener,
-        )
-
-        // Road snapped location listener
-        locationListener = object : RoadSnappedLocationProvider.LocationListener {
-            override fun onLocationChanged(location: android.location.Location) {
-                _roadSnappedLocationUpdates.value = Location(location.latitude, location.longitude)
-            }
-
-            override fun onRawLocationUpdate(location: android.location.Location) {
-                // Handle raw location if needed, but road-snapped is usually preferred for navigation display
-            }
-        }
-        currentRoadSnappedLocationProvider.addLocationListener(locationListener)
     }
 
-    private fun unregisterNavigationListeners() {
-        val currentNavigator = navigator ?: return
-        val currentRoadSnappedLocationProvider = roadSnappedLocationProvider ?: return
-
-        arrivalListener?.let { currentNavigator.removeArrivalListener(it) }
-        routeChangedListener?.let { currentNavigator.removeRouteChangedListener(it) }
-        remainingTimeOrDistanceChangedListener?.let {
-            currentNavigator.removeRemainingTimeOrDistanceChangedListener(
-                it
-            )
-        }
-        locationListener?.let { currentRoadSnappedLocationProvider.removeLocationListener(it) }
-
-        arrivalListener = null
-        routeChangedListener = null
-        remainingTimeOrDistanceChangedListener = null
-        locationListener = null
+    override fun observeNavigationStatus(): Flow<NavigationStatus> {
+        return _navigationStatus.asStateFlow()
     }
+
+    override fun isNavigationActive(): Boolean {
+        return try {
+            navigationManager.isNavigationActive() || _navigationStatus.value == NavigationStatus.NAVIGATING
+        } catch (e: Exception) {
+            Logger.e(TAG, "Error checking navigation active state: ${e.message}")
+            false
+        }
+    }
+
+    /**
+     * Custom exceptions for navigation operations
+     */
+    class NavigationInitializationException(message: String, cause: Throwable? = null) :
+        Exception(message, cause)
+
+    class NavigationNotInitializedException(message: String) : Exception(message)
+    class NavigationException(message: String, cause: Throwable? = null) : Exception(message, cause)
 }

@@ -3,81 +3,69 @@ package com.example.mappccc.ui.base
 import androidx.lifecycle.viewModelScope
 import com.example.mappccc.domain.model.Location
 import com.example.mappccc.domain.model.NavigationState
-import com.example.mappccc.domain.model.Route
 import com.example.mappccc.domain.usecase.GetCurrentLocationUseCase
-import com.example.mappccc.domain.usecase.GetDirectionsUseCase
 import com.example.mappccc.domain.usecase.InitNavigationSdkUseCase
 import com.example.mappccc.domain.usecase.StartLocationUpdatesUseCase
-import com.example.mappccc.domain.usecase.StartNavigationUseCase
 import com.example.mappccc.domain.usecase.StopLocationUpdatesUseCase
+import com.example.mappccc.ui.common.NavigationManager
 import com.example.mappccc.utils.Logger
 import com.example.mappccc.utils.extentions.TAG
+import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-sealed class MapEvent {
-    data class LocationUpdated(val location: Location) : MapEvent()
-
-    data class NavigationStarted(val route: Route) : MapEvent()
-
-    object NavigationStopped : MapEvent()
-
-    data class Error(val message: String) : MapEvent()
-}
-
+/**
+ * Base ViewModel for map-related functionality
+ * Handles only core map business logic:
+ * - Location management
+ * - Navigation state
+ * - Basic navigation callbacks
+ */
 abstract class BaseMapViewModel<S, E>(
     private val getCurrentLocationUseCase: GetCurrentLocationUseCase,
-    private val getDirectionsUseCase: GetDirectionsUseCase,
     private val startLocationUpdatesUseCase: StartLocationUpdatesUseCase,
     private val stopLocationUpdatesUseCase: StopLocationUpdatesUseCase,
     private val initNavigationSdkUseCase: InitNavigationSdkUseCase,
-    private val startNavigationUseCase: StartNavigationUseCase,
 ) : BaseViewModel<S, E>() {
 
-    // Current geographical location of the user.
+    // Location state
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation: StateFlow<Location?> = _currentLocation.asStateFlow()
 
-    // State related to active navigation.
+    // Navigation state
     private val _navigationState = MutableStateFlow(NavigationState())
     val navigationState: StateFlow<NavigationState> = _navigationState.asStateFlow()
 
-    protected val _events = Channel<MapEvent>()
-    val events = _events.receiveAsFlow()
+    // Permission state
+    protected val _hasLocationPermission = MutableStateFlow(false)
+    val hasLocationPermission: StateFlow<Boolean> = _hasLocationPermission.asStateFlow()
 
     private var locationUpdatesJob: Job? = null
 
     /**
-     * Fetches the current location once.
-     * Updates [_currentLocation] and sends [MapEvent.LocationUpdated] or [MapEvent.Error].
+     * Location Management
      */
     fun getCurrentLocation() {
-        Logger.d(TAG, "Test")
+        Logger.d(TAG, "Getting current location")
         viewModelScope.launch {
             getCurrentLocationUseCase.invoke(Unit)
                 .onSuccess { location ->
                     _currentLocation.value = location
-                    _events.send(MapEvent.LocationUpdated(location))
+                    onLocationUpdated(location)
                 }
                 .onFailure { error ->
                     Logger.e(TAG, "getCurrentLocation failed: ${error.message}")
+                    onLocationError(error)
                 }
         }
     }
 
-    /**
-     * Starts continuous observation of location updates.
-     * This method collects from the flow provided by [startLocationUpdatesUseCase].
-     * The updates are then reflected in [_currentLocation] and emitted as [MapEvent.LocationUpdated].
-     */
     private fun startObservingLocationUpdates() {
         locationUpdatesJob?.cancel()
 
@@ -86,33 +74,107 @@ abstract class BaseMapViewModel<S, E>(
                 .onSuccess { flow ->
                     flow.catch { error ->
                         Logger.e(TAG, "Location updates failed: ${error.message}")
+                        onLocationError(error)
                     }.collectLatest { location ->
                         _currentLocation.value = location
-                        _events.send(MapEvent.LocationUpdated(location))
+                        onLocationUpdated(location)
                     }
                 }
                 .onFailure { error ->
                     Logger.e(TAG, "Failed to start location updates: ${error.message}")
+                    onLocationError(error)
                 }
         }
     }
 
-    /**
-     * Stops continuous location updates.
-     * Should be called when location updates are no longer needed (e.g., on Fragment pause/destroy).
-     */
     fun stopLocationUpdates() {
-        locationUpdatesJob?.cancel()
-        locationUpdatesJob = null
-        stopLocationUpdatesUseCase.invoke(Unit)
-        Logger.d(TAG, "Stopped location updates.")
+        viewModelScope.launch {
+            locationUpdatesJob?.cancel()
+            locationUpdatesJob = null
+            stopLocationUpdatesUseCase.invoke(Unit)
+            Logger.d(TAG, "Stopped location updates.")
+        }
     }
 
     /**
-     * Initiates navigation to a specified destination.
-     * First calculates the route, then starts navigation if successful.
-     * Updates [mapUiState] and [navigationState], and sends [MapEvent.NavigationStarted] or [MapEvent.Error].
-     * @param destination The target location for navigation.
+     * Permission Management
+     */
+    fun onLocationPermissionChanged(hasPermission: Boolean) {
+        _hasLocationPermission.value = hasPermission
+
+        if (hasPermission) {
+            startObservingLocationUpdates()
+        } else {
+            stopLocationUpdates()
+        }
+
+        handleLocationPermissionChange(hasPermission)
+    }
+
+    /**
+     * Map Management
+     */
+    fun onMapReady(map: GoogleMap, hasLocationPermission: Boolean) {
+        Logger.d(TAG, "Map ready with permission: $hasLocationPermission")
+        handleMapReady(map, hasLocationPermission)
+    }
+
+    /**
+     * Navigation SDK Management
+     */
+    fun initializeNavigationSdk() {
+        viewModelScope.launch {
+            initNavigationSdkUseCase.invoke(Unit)
+        }
+    }
+
+    /**
+     * Navigation Callbacks
+     */
+    fun onNavigatorReady() {
+        Logger.d(TAG, "Navigator ready")
+        handleNavigatorReady()
+    }
+
+    fun onNavigationError(error: NavigationManager.NavigationError, message: String) {
+        Logger.e(TAG, "Navigation error: $error - $message")
+        handleNavigationError(error, message)
+    }
+
+    fun onArrival(waypointTitle: String, isFinalDestination: Boolean) {
+        Logger.d(TAG, "Arrived at: $waypointTitle, final: $isFinalDestination")
+        handleArrival(waypointTitle, isFinalDestination)
+    }
+
+    fun onRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {
+        Logger.d(
+            TAG,
+            "Route changed - waypoint: $currentWaypoint, duration: $duration, distance: $distance"
+        )
+        handleRouteChanged(currentWaypoint, duration, distance)
+    }
+
+    fun onRemainingTimeOrDistanceChanged() {
+        Logger.d(TAG, "Remaining time/distance changed")
+        handleRemainingTimeOrDistanceChanged()
+    }
+
+    fun onNavigationStopped() {
+        Logger.d(TAG, "Navigation stopped")
+        _navigationState.value = NavigationState()
+        handleNavigationStopped()
+    }
+
+    fun onRoadSnappedLocationChanged(location: android.location.Location) {
+        handleRoadSnappedLocationChanged(location)
+    }
+
+    fun onRawLocationChanged(location: android.location.Location) {
+        handleRawLocationChanged(location)
+    }
+
+    /**
+     * Navigation to destination - Logic from original ViewModel
      */
     fun navigateToLocation(destination: Location) {
         viewModelScope.launch {
@@ -121,31 +183,48 @@ abstract class BaseMapViewModel<S, E>(
             if (origin == null) {
                 val errorMessage = "Current location not available to start navigation."
                 Logger.e(TAG, errorMessage)
+                onLocationError(Exception(errorMessage))
                 return@launch
             }
 
-            getDirectionsUseCase.invoke(GetDirectionsUseCase.Params(origin, destination))
-                .onSuccess { route ->
-                    // do something
-                }
-                .onFailure { error ->
-                    val errorMessage = error.message ?: "Failed to calculate route"
-                    Logger.e(TAG, errorMessage)
-                }
+            // This would use GetDirectionsUseCase - but keeping original logic structure
+            Logger.d(TAG, "Navigation to destination: $destination from origin: $origin")
+            handleNavigationToDestination(origin, destination)
         }
     }
 
-    fun initNavigationSdk() {
-        initNavigationSdkUseCase.invoke(Unit)
-    }
-
+    /**
+     * Start navigation with LatLng - Original legacy method
+     */
     fun startNavigation(latLng: LatLng) {
         viewModelScope.launch {
-            startNavigationUseCase.invoke(latLng).onSuccess {
-                Logger.d(TAG, "Navigation started")
-            }.onFailure {
-                Logger.e(TAG, "Navigation failed ${it}")
-            }
+            val destination = Location(latLng.latitude, latLng.longitude)
+            navigateToLocation(destination)
         }
     }
+
+    /**
+     * Abstract method for concrete implementation
+     */
+    protected open fun handleNavigationToDestination(origin: Location, destination: Location) {
+        // To be implemented by concrete ViewModels
+    }
+
+    protected open fun onLocationUpdated(location: Location) {}
+    protected open fun onLocationError(error: Throwable) {}
+    protected open fun handleLocationPermissionChange(hasPermission: Boolean) {}
+    protected open fun handleMapReady(map: GoogleMap, hasLocationPermission: Boolean) {}
+    protected open fun handleNavigatorReady() {}
+    protected open fun handleNavigationError(
+        error: NavigationManager.NavigationError,
+        message: String
+    ) {
+    }
+
+    protected open fun handleArrival(waypointTitle: String, isFinalDestination: Boolean) {}
+    protected open fun handleRouteChanged(currentWaypoint: String, duration: Int, distance: Int) {}
+    protected open fun handleRemainingTimeOrDistanceChanged() {}
+    protected open fun handleNavigationStopped() {}
+    protected open fun handleRoadSnappedLocationChanged(location: android.location.Location) {}
+    protected open fun handleRawLocationChanged(location: android.location.Location) {}
 }
